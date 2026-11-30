@@ -1,4 +1,5 @@
 import { useSessionRefresh } from "@omnidotdev/providers/react";
+import { AppUpdateNotice } from "@omnidotdev/thornberry/app-update";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
@@ -209,6 +210,11 @@ function RootDocument({ children }: PropsWithChildren) {
           </div>
 
           <Toaster position="top-center" richColors />
+          {/* Pick up a new deploy in a tab left open across it */}
+          <AppUpdateNotice
+            product="Synapse"
+            build={import.meta.env.VITE_BUILD_ID}
+          />
         </ThemeProvider>
 
         {isDevEnv && (
