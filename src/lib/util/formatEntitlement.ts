@@ -1,3 +1,7 @@
+import { isFlagOn, readNumericValue, unquote } from "./entitlementValue";
+
+import type { EntitlementValue } from "@omnidotdev/providers/billing";
+
 const ACRONYMS = new Set(["api", "stt", "tts", "mcp", "sso", "rbac", "byok"]);
 
 const BOOLEAN_KEYS = new Set([
@@ -24,30 +28,29 @@ const formatFeatureKey = (key: string) =>
     .join(" ");
 
 /**
- * Format an entitlement value for display.
+ * Format an entitlement value for display. Aether sends limits and flags as
+ * JSON numbers and the tier as a string, so read the value by type
  */
 const formatFeatureValue = (
   key: string,
-  value: string | number | null | undefined,
+  value: EntitlementValue | undefined,
 ) => {
   if (value == null) return "-";
 
-  const str = String(value);
+  const num = readNumericValue(value);
 
-  if (str === "-1") return "Unlimited";
+  if (num === -1) return "Unlimited";
 
-  if (BOOLEAN_KEYS.has(key)) {
-    return str === "1" ? "Yes" : "No";
-  }
+  if (BOOLEAN_KEYS.has(key)) return isFlagOn(value) ? "Yes" : "No";
 
-  if (key === "tier") return capitalize(str);
+  if (typeof value === "string" && key === "tier")
+    return capitalize(unquote(value));
 
-  const num = Number(str);
-  if (!Number.isNaN(num) && str.trim() !== "") {
-    return num.toLocaleString("en-US");
-  }
+  if (num !== null) return num.toLocaleString("en-US");
 
-  return str;
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+
+  return value;
 };
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

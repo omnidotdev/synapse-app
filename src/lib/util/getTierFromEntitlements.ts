@@ -14,10 +14,13 @@ const getTierFromEntitlements = (
     (e) => e.featureKey === "tier",
   )?.value;
 
-  if (!raw) return null;
+  // Aether sends the tier as a JSON string; any other type is not a tier name
+  if (typeof raw !== "string") return null;
 
   // Strip JSONB quoting (e.g. `"free"` → `free`)
-  const stripped = String(raw).replace(/^"|"$/g, "");
+  const stripped = raw.replace(/^"|"$/g, "");
+
+  if (!stripped) return null;
 
   return capitalizeFirstLetter(stripped);
 };

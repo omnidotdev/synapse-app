@@ -5,7 +5,10 @@ import getBilling from "@/lib/providers/billing";
 import { authMiddleware } from "@/server/middleware";
 import { requireEntityAccess } from "./authorization";
 
-import type { EntitlementsResponse } from "@omnidotdev/providers/billing";
+import type {
+  EntitlementValue,
+  EntitlementsResponse,
+} from "@omnidotdev/providers/billing";
 
 const entitySchema = z.object({
   entityType: z.enum(["user", "organization"]),
@@ -49,7 +52,7 @@ export const getEntitlements = createServerFn({ method: "POST" })
 export const checkEntitlement = createServerFn({ method: "POST" })
   .inputValidator((data) => checkEntitlementSchema.parse(data))
   .middleware([authMiddleware])
-  .handler(async ({ data, context }): Promise<string | null> => {
+  .handler(async ({ data, context }): Promise<EntitlementValue> => {
     await requireEntityAccess(
       context,
       data.entityType,

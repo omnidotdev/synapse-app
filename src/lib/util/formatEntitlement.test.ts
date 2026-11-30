@@ -60,4 +60,23 @@ describe("formatFeatureValue", () => {
     expect(formatFeatureValue("stt_enabled", 1)).toBe("Yes");
     expect(formatFeatureValue("models_allowed", -1)).toBe("Unlimited");
   });
+
+  it("formats JSON boolean flags", () => {
+    expect(formatFeatureValue("stt_enabled", true)).toBe("Yes");
+    expect(formatFeatureValue("stt_enabled", false)).toBe("No");
+    expect(formatFeatureValue("stt_enabled", "true")).toBe("Yes");
+    expect(formatFeatureValue("stt_enabled", 0)).toBe("No");
+  });
+
+  it("formats a numeric 0 limit as 0", () => {
+    expect(formatFeatureValue("max_api_keys", 0)).toBe("0");
+  });
+
+  it("formats a boolean on a non-flag key as Yes/No", () => {
+    expect(formatFeatureValue("custom_field", true)).toBe("Yes");
+  });
+
+  it("strips JSONB quoting from a tier value", () => {
+    expect(formatFeatureValue("tier", '"team"')).toBe("Team");
+  });
 });
