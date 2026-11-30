@@ -52,7 +52,9 @@ describe("SpendingLimitCard", () => {
 
     expect(await screen.findByText("$25 of $100")).toBeDefined();
     expect(
-      screen.getByText("Only workspace owners and admins can change the spending limit."),
+      screen.getByText(
+        "Only workspace owners and admins can change the spending limit.",
+      ),
     ).toBeDefined();
     expect(screen.queryByRole("button", { name: "Change limit" })).toBeNull();
   });
