@@ -1,11 +1,16 @@
+import { readNumericValue } from "./entitlementValue";
+
 import type { EntitlementsResponse } from "@omnidotdev/providers/billing";
 
 /** Default retention for free tier */
 const FREE_TIER_RETENTION = 7;
 
+/** Retention shown for an unlimited (-1) entitlement */
+const UNLIMITED_RETENTION = 365;
+
 /**
  * Extract analytics_retention_days from entitlements.
- * Defaults to 7 (free tier) when unavailable.
+ * Defaults to 7 (free tier) when absent or unparseable; an explicit 0 is kept.
  */
 const getAnalyticsRetentionDays = (
   entitlements: EntitlementsResponse | null | undefined,
@@ -16,12 +21,14 @@ const getAnalyticsRetentionDays = (
     (e) => e.featureKey === "analytics_retention_days",
   );
 
-  if (!entry?.value) return FREE_TIER_RETENTION;
-
-  const val = Number.parseInt(String(entry.value).replace(/"/g, ""), 10);
+  const days = readNumericValue(entry?.value);
 
   // -1 means unlimited; treat as 365 for UI purposes
-  return val === -1 ? 365 : val || FREE_TIER_RETENTION;
+  if (days === -1) return UNLIMITED_RETENTION;
+
+  if (days === null || days < 0) return FREE_TIER_RETENTION;
+
+  return Math.floor(days);
 };
 
 export default getAnalyticsRetentionDays;

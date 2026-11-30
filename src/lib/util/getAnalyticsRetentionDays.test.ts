@@ -2,11 +2,14 @@ import { describe, expect, it } from "bun:test";
 
 import getAnalyticsRetentionDays from "./getAnalyticsRetentionDays";
 
-import type { EntitlementsResponse } from "@omnidotdev/providers/billing";
+import type {
+  EntitlementValue,
+  EntitlementsResponse,
+} from "@omnidotdev/providers/billing";
 
 /** Build a minimal entitlements response for testing */
 const mockEntitlements = (
-  entitlements: Array<{ featureKey: string; value: string | null }>,
+  entitlements: Array<{ featureKey: string; value: EntitlementValue }>,
 ): EntitlementsResponse => ({
   billingAccountId: "test",
   entityType: "user",
@@ -63,5 +66,29 @@ describe("getAnalyticsRetentionDays", () => {
         ]),
       ),
     ).toBe(90);
+  });
+
+  const withValue = (value: EntitlementValue) =>
+    getAnalyticsRetentionDays(
+      mockEntitlements([{ featureKey: "analytics_retention_days", value }]),
+    );
+
+  it("reads a JSON number value", () => {
+    expect(withValue(90)).toBe(90);
+  });
+
+  it("returns 365 for a numeric unlimited (-1)", () => {
+    expect(withValue(-1)).toBe(365);
+  });
+
+  it("keeps an explicit numeric 0", () => {
+    expect(withValue(0)).toBe(0);
+  });
+
+  it("falls back to 7 for absent, boolean, or unparseable values", () => {
+    expect(withValue(null)).toBe(7);
+    expect(withValue(true)).toBe(7);
+    expect(withValue("forever")).toBe(7);
+    expect(withValue(-5)).toBe(7);
   });
 });

@@ -2,11 +2,14 @@ import { describe, expect, it } from "bun:test";
 
 import getMaxApiKeys from "./getMaxApiKeys";
 
-import type { EntitlementsResponse } from "@omnidotdev/providers/billing";
+import type {
+  EntitlementValue,
+  EntitlementsResponse,
+} from "@omnidotdev/providers/billing";
 
 /** Build a minimal entitlements response for testing */
 const mockEntitlements = (
-  entitlements: Array<{ featureKey: string; value: string | null }>,
+  entitlements: Array<{ featureKey: string; value: EntitlementValue }>,
 ): EntitlementsResponse => ({
   billingAccountId: "test",
   entityType: "user",
@@ -53,5 +56,30 @@ describe("getMaxApiKeys", () => {
         mockEntitlements([{ featureKey: "max_api_keys", value: '"25"' }]),
       ),
     ).toBe(25);
+  });
+
+  const withValue = (value: EntitlementValue) =>
+    getMaxApiKeys(mockEntitlements([{ featureKey: "max_api_keys", value }]));
+
+  it("reads a JSON number limit", () => {
+    expect(withValue(25)).toBe(25);
+  });
+
+  it("returns null for a numeric unlimited (-1)", () => {
+    expect(withValue(-1)).toBeNull();
+  });
+
+  it("enforces an explicit numeric 0", () => {
+    expect(withValue(0)).toBe(0);
+    expect(withValue("0")).toBe(0);
+  });
+
+  it("falls back to 3 for absent, boolean, or unparseable values", () => {
+    expect(withValue(null)).toBe(3);
+    expect(withValue(true)).toBe(3);
+    expect(withValue("unlimited")).toBe(3);
+    expect(withValue("")).toBe(3);
+    expect(withValue(-5)).toBe(3);
+    expect(withValue(2.5)).toBe(3);
   });
 });
