@@ -2,6 +2,9 @@
  * Application configuration.
  */
 const app = {
+  // Product id in the omni-api catalog SSOT (`catalog/products.ts` `id`).
+  // `bun brand:sync` pulls this product's logo kit into `public/brand`
+  productId: "synapse",
   name: "Synapse",
   // Catalog symbol, mirrors the omni-api catalog SSOT `products.ts` `icon`.
   // Used in the "Made with <symbol> by Omni" footer credit.
