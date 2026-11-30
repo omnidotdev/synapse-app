@@ -87,6 +87,7 @@ const Header = () => {
                 variant="unstyled"
                 className="-ml-4 min-h-11 items-center"
               >
+                {/* Mark defaults to the synced catalog logo at /brand/mark.svg (`bun brand:sync`) */}
                 <LogoLockup
                   name={app.name}
                   nameClassName="font-bold text-xl tracking-tight"

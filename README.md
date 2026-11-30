@@ -12,7 +12,7 @@
 - 🚀 **Modern React Stack**: [TanStack Start](https://tanstack.com/start) with SSR and TypeScript
 - 🔐 **Auth**: JWT via OIDC with JWKS validation, protected routes, server-side middleware
 - 🎨 **UI/UX**: [Ark UI](https://ark-ui.com), [Tailwind CSS](https://tailwindcss.com) v4, dark/light theme, [Sonner](https://sonner.emilkowal.ski) toasts
-- 📱 **PWA**: web app manifest, installable, generated icons, [Unlighthouse](https://unlighthouse.dev) audits
+- 📱 **PWA**: web app manifest, installable, icons synced from the product catalog, [Unlighthouse](https://unlighthouse.dev) audits
 - 📊 **Data**: [TanStack Query](https://tanstack.com/query), [TanStack Table](https://tanstack.com/table), [GraphQL Code Generator](https://the-guild.dev/graphql/codegen), [Zod](https://zod.dev)
 - 🧪 **Testing**: [Bun test runner](https://bun.sh/docs/cli/test), [Testing Library](https://testing-library.com), [Playwright](https://playwright.dev), [MSW](https://mswjs.io)
 - 🛠️ **DX**: HMR, [Biome](https://biomejs.dev), [Husky](https://typicode.github.io/husky), [Knip](https://knip.dev), [Tilt](https://tilt.dev)
@@ -52,17 +52,17 @@ Regenerate GraphQL types after schema or operation changes (needs the API reacha
 bun graphql:generate
 ```
 
-### PWA (Optional Tasks)
+### Brand Kit
 
-#### Generate Icons
-
-Generate PWA icons:
+The logo, favicons, and app icons come from the Omni product catalog (omni-api owns every product logo), not from hand-kept files. `bun brand:sync` pulls the kit for the `productId` in `src/lib/config/app.config.ts` into `public/brand/`, and the output is committed so builds never depend on the network.
 
 ```sh
-bun icons:generate
+bun brand:sync
 ```
 
-#### Audit
+Run it again whenever the logo changes in the catalog, then commit `public/brand/` and `public/favicon.ico`. A network failure or unknown product prints a warning and leaves the committed kit in place. The header's `LogoLockup` and the 404 page render `/brand/mark.svg`.
+
+### PWA Audit (Optional)
 
 Run a comprehensive PWA audit with [Unlighthouse](https://unlighthouse.dev):
 
