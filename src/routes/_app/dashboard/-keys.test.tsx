@@ -2,7 +2,13 @@ import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as TanStackRouter from "@tanstack/react-router";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 
 // Spy on router hooks
 spyOn(TanStackRouter, "useRouteContext").mockReturnValue({ auth: null });
@@ -23,8 +29,12 @@ const mockKeys = [
     mode: "byok",
     createdAt: "2026-03-01T00:00:00Z",
     lastUsedAt: null,
+    linkedProviders: [],
   },
 ];
+
+// Swapped per test to hold the provider keys request open
+let providerKeysResponse: () => Promise<unknown[]> = () => Promise.resolve([]);
 
 mock.module("@/server/functions/apiKeys", () => ({
   listApiKeys: mock(() => Promise.resolve(mockKeys)),
@@ -46,18 +56,19 @@ mock.module("@/server/functions/entitlements", () => ({
 }));
 
 mock.module("@/server/functions/providerKeys", () => ({
-  listProviderKeys: mock(() => Promise.resolve([])),
+  listProviderKeys: mock(() => providerKeysResponse()),
 }));
 
 // Import after mocking
 const { Route } = await import("./keys");
 
 // Mock loader data with unlimited keys entitlement
-spyOn(Route, "useLoaderData").mockReturnValue({
+const unlimitedKeys = {
   entitlements: {
     entitlements: [{ featureKey: "max_api_keys", value: '"-1"' }],
   },
-});
+};
+const loaderData = spyOn(Route, "useLoaderData").mockReturnValue(unlimitedKeys);
 
 const KeysPage = Route.options.component as NonNullable<
   typeof Route.options.component
@@ -84,10 +95,68 @@ describe("KeysPage", () => {
     expect(screen.getByRole("heading", { name: "Keys" })).toBeDefined();
   });
 
-  test("renders create key button", () => {
+  test("renders create key button", async () => {
     renderKeysPage();
 
-    expect(screen.getByRole("button", { name: /create key/i })).toBeDefined();
+    expect(
+      await screen.findByRole("button", { name: /create key/i }),
+    ).toBeDefined();
+  });
+
+  test("shows the key count only once the keys have loaded", async () => {
+    loaderData.mockReturnValue({
+      entitlements: {
+        entitlements: [{ featureKey: "max_api_keys", value: '"3"' }],
+      },
+    });
+
+    try {
+      renderKeysPage();
+
+      expect(screen.queryByText(/\/3 keys/)).toBeNull();
+      expect(screen.queryByRole("button", { name: /create key/i })).toBeNull();
+      expect(await screen.findByText("1/3 keys")).toBeDefined();
+    } finally {
+      loaderData.mockReturnValue(unlimitedKeys);
+    }
+  });
+
+  test("key detail waits for provider keys before saying none are saved", async () => {
+    providerKeysResponse = () => new Promise(() => {});
+
+    try {
+      renderKeysPage();
+
+      fireEvent.click(await screen.findByText("Production Key"));
+
+      expect(
+        await screen.findByRole("button", { name: "Close" }),
+      ).toBeDefined();
+      expect(screen.queryByText(/No provider keys saved yet/)).toBeNull();
+    } finally {
+      providerKeysResponse = () => Promise.resolve([]);
+    }
+  });
+
+  test("key detail says no provider keys are saved once they load", async () => {
+    // The empty message links to Settings; render it without a router
+    const link = spyOn(TanStackRouter, "Link").mockImplementation((({
+      children,
+    }: {
+      children: React.ReactNode;
+    }) => <a href="/dashboard/settings">{children}</a>) as never);
+
+    try {
+      renderKeysPage();
+
+      fireEvent.click(await screen.findByText("Production Key"));
+
+      expect(
+        await screen.findByText(/No provider keys saved yet/),
+      ).toBeDefined();
+    } finally {
+      link.mockRestore();
+    }
   });
 
   test("header uses flex-wrap for mobile responsiveness", () => {
