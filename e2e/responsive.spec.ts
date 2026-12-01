@@ -22,9 +22,13 @@ test.describe("Mobile Responsiveness", () => {
 
     test("pricing page stacks cards vertically", async ({ page }) => {
       await page.goto("/pricing");
-      await expect(page.getByText("Free")).toBeVisible();
-      await expect(page.getByText("Pro")).toBeVisible();
-      await expect(page.getByText("Team")).toBeVisible();
+      await expect(page.getByText("Free", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Synapse Pro", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Synapse Team", { exact: true }),
+      ).toBeVisible();
     });
 
     test("dashboard sidebar navigation is accessible on mobile", {
@@ -85,9 +89,13 @@ test.describe("Mobile Responsiveness", () => {
     test("pricing cards display in row", async ({ page }) => {
       await page.goto("/pricing");
       // All three cards should be visible at once
-      await expect(page.getByText("Free")).toBeVisible();
-      await expect(page.getByText("Pro")).toBeVisible();
-      await expect(page.getByText("Team")).toBeVisible();
+      await expect(page.getByText("Free", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Synapse Pro", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Synapse Team", { exact: true }),
+      ).toBeVisible();
     });
   });
 });
