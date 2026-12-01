@@ -11,16 +11,18 @@ test.describe("Smoke Tests", () => {
     // Landing page
     await page.goto("/");
     await expect(page).toHaveTitle(/Synapse/);
-    await expect(page.getByText("The cortex for your AI stack")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "One endpoint for every model" }),
+    ).toBeVisible();
 
     // Navigate to pricing
     await page.getByRole("link", { name: "View Pricing" }).first().click();
     await expect(page).toHaveURL(/\/pricing/);
     await expect(page.getByText("Simple, transparent pricing")).toBeVisible();
 
-    // Navigate to dashboard
-    await page.getByRole("link", { name: "Get Started" }).first().click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    // Signed-out visitors heading to the dashboard are sent to sign in
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL("/pricing?signin=true");
   });
 
   test("pricing: monthly/yearly toggle and tier display", async ({ page }) => {
@@ -92,7 +94,9 @@ test.describe("Smoke Tests", () => {
     ).toBeVisible();
   });
 
-  test("dashboard: all tabs load without errors", async ({ page }) => {
+  test("dashboard: all tabs load without errors", {
+    tag: "@authenticated",
+  }, async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text());
@@ -171,7 +175,9 @@ test.describe("Smoke Tests (Mobile)", () => {
 
   test("mobile: landing page renders correctly", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("The cortex for your AI stack")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "One endpoint for every model" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Get Started" }).first(),
     ).toBeVisible();
@@ -219,7 +225,9 @@ test.describe("Smoke Tests (Mobile)", () => {
     await expect(page.getByText("Frequently Asked Questions")).toBeVisible();
   });
 
-  test("mobile: dashboard tab bar is scrollable", async ({ page }) => {
+  test("mobile: dashboard tab bar is scrollable", {
+    tag: "@authenticated",
+  }, async ({ page }) => {
     await page.goto("/dashboard");
 
     // Core tabs should be visible or scrollable

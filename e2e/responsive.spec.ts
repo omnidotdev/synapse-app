@@ -27,9 +27,9 @@ test.describe("Mobile Responsiveness", () => {
       await expect(page.getByText("Team")).toBeVisible();
     });
 
-    test("dashboard sidebar navigation is accessible on mobile", async ({
-      page,
-    }) => {
+    test("dashboard sidebar navigation is accessible on mobile", {
+      tag: "@authenticated",
+    }, async ({ page }) => {
       await page.goto("/dashboard");
 
       // Dashboard sidebar links (API Keys, Settings) should be reachable
@@ -62,7 +62,9 @@ test.describe("Mobile Responsiveness", () => {
   test.describe("tablet (768px)", () => {
     test.use({ viewport: { width: 768, height: 1024 } });
 
-    test("dashboard shows sidebar navigation", async ({ page }) => {
+    test("dashboard shows sidebar navigation", {
+      tag: "@authenticated",
+    }, async ({ page }) => {
       await page.goto("/dashboard");
       // At tablet+, sidebar nav should be visible
       const sidebar = page.locator("nav");

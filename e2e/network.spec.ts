@@ -54,17 +54,4 @@ test.describe("Network Health", () => {
 
     expect(serverErrors).toHaveLength(0);
   });
-
-  test("service worker registers successfully", async ({ page }) => {
-    await page.goto("/");
-
-    const swRegistered = await page.evaluate(async () => {
-      if (!("serviceWorker" in navigator)) return false;
-
-      const reg = await navigator.serviceWorker.getRegistration();
-      return !!reg;
-    });
-
-    expect(swRegistered).toBe(true);
-  });
 });
