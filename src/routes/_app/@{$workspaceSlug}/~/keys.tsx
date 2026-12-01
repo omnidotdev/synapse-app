@@ -267,7 +267,9 @@ function WorkspaceKeysPage() {
             Manage keys scoped to {workspace.name}
           </p>
         </div>
-        {!showCreate && (
+        {/* The key count and the create or upgrade action both depend on the
+            keys, so they wait for the list to load */}
+        {!showCreate && !isLoading && (
           <div className="flex items-center gap-3">
             {maxKeys !== null && (
               <span className="text-muted-foreground text-sm">

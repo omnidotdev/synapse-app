@@ -258,7 +258,7 @@ function KeyDetail({
 }) {
   const queryClient = useQueryClient();
 
-  const { data: vaultKeys = [] } = useQuery({
+  const { data: vaultKeys = [], isPending: isVaultKeysPending } = useQuery({
     queryKey: ["providerKeys"],
     queryFn: () => listProviderKeys(),
   });
@@ -361,7 +361,7 @@ function KeyDetail({
           </div>
         )}
 
-        {vaultKeys.length === 0 && (
+        {!isVaultKeysPending && vaultKeys.length === 0 && (
           <p className="text-muted-foreground text-sm">
             No provider keys saved yet.{" "}
             <Link to="/dashboard/settings" className="text-primary underline">
@@ -410,7 +410,9 @@ function KeysPage() {
             Manage your Synapse API keys
           </p>
         </div>
-        {!showCreate && (
+        {/* The key count and the create or upgrade action both depend on the
+            keys, so they wait for the list to load */}
+        {!showCreate && !isLoading && (
           <div className="flex items-center gap-3">
             {maxKeys !== null && (
               <span className="text-muted-foreground text-sm">
