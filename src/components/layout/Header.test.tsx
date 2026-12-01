@@ -2,7 +2,7 @@ import { describe, expect, mock, spyOn, test } from "bun:test";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as TanStackRouter from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 // Spy on router hooks
 spyOn(TanStackRouter, "useRouteContext").mockReturnValue({ auth: null });
@@ -199,26 +199,15 @@ describe("Header", () => {
     expect(screen.queryByText("Sign Out")).toBeNull();
   });
 
-  test("mobile sidebar container has overflow-hidden to prevent bleed", () => {
+  test("mobile sidebar opens as a sheet that scrolls its own content", async () => {
     renderHeader();
 
-    // The mobile sidebar wrapper should have overflow-hidden to prevent
-    // the translated-off-screen panel from causing horizontal scroll
-    const sidebar = document.querySelector(
-      ".fixed.overflow-hidden.sm\\:hidden",
-    );
-    expect(sidebar).toBeDefined();
-    expect(sidebar).not.toBeNull();
-  });
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
 
-  test("mobile sidebar panel has z-50 to sit above the header", () => {
-    renderHeader();
-
-    // The aside panel should have z-50 so its close button is clickable
-    // above the z-50 header
-    const aside = document.querySelector("aside.z-50");
-    expect(aside).toBeDefined();
-    expect(aside).not.toBeNull();
+    // The shared sheet scrolls the drawer, never the page behind it
+    const drawer = await screen.findByRole("dialog");
+    expect(drawer.className).toContain("overflow-y-auto");
+    expect(drawer.className).toContain("overscroll-contain");
   });
 
   test("does not render broken avatar img when user has no image", () => {

@@ -12,18 +12,9 @@ import { LayoutGridIcon } from "lucide-react";
 import useHubLoginHint from "@/lib/auth/useHubLoginHint";
 import { ACCOUNT_URL } from "@/lib/config/env.config";
 import { workspaceSwitchTarget } from "@/lib/workspace/switchTarget";
+import workspaceOption from "@/lib/workspace/workspaceOption";
 
-import type { WorkspaceOption } from "@omnidotdev/thornberry/workspace-switcher";
 import type { Workspace } from "@/lib/context";
-
-/** Map a workspace from the session claims onto a switcher entry */
-const toWorkspaceOption = (workspace: Workspace): WorkspaceOption => ({
-  id: workspace.id,
-  name: workspace.name || `@${workspace.slug}`,
-  slug: workspace.slug,
-  logo: workspace.logo,
-  badge: workspace.type === "personal" ? "Personal" : null,
-});
 
 /**
  * Workspace switcher at the top of the workspace sidebar, built on the shared
@@ -68,7 +59,7 @@ const WorkspaceSwitcher = () => {
   return (
     <SharedWorkspaceSwitcher
       variant="sidebar"
-      workspaces={workspaces.map(toWorkspaceOption)}
+      workspaces={workspaces.map((workspace) => workspaceOption(workspace))}
       currentWorkspaceId={current?.id}
       onSelect={selectWorkspace}
       actions={[

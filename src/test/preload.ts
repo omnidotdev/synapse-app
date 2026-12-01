@@ -12,11 +12,16 @@ import { mswServer } from "./setup/mswServer";
 // Register happy-dom globals for React Testing Library
 GlobalRegistrator.register();
 
+// Load Testing Library only once the DOM globals exist
+const { cleanup: unmountRendered } = await import("@testing-library/react");
+
 // Start MSW server for API mocking
 mswServer.listen({ onUnhandledRequest: "warn" });
 
-// Clean up DOM between tests
+// Clean up DOM between tests. Unmount rendered trees first, so React removes
+// the nodes it portaled into the body before the body is wiped under it
 afterEach(() => {
+  unmountRendered();
   document.body.innerHTML = "";
   mswServer.resetHandlers();
 });

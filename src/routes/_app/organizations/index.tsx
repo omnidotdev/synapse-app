@@ -1,10 +1,10 @@
 import { workspacesUrl } from "@omnidotdev/providers/react";
-import {
-  AvatarFallback,
-  AvatarImage,
-  AvatarRoot,
-} from "@omnidotdev/thornberry/avatar";
 import { Button, buttonVariants } from "@omnidotdev/thornberry/button";
+import {
+  WorkspaceAvatar,
+  WorkspaceLabel,
+  toWorkspaceOption,
+} from "@omnidotdev/thornberry/workspace-switcher";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { Plus, RefreshCw, Users } from "lucide-react";
 
@@ -79,21 +79,13 @@ function WorkspacesPage() {
             params={{ workspaceSlug: org.slug }}
             className="block rounded-lg border p-4 transition-colors hover:bg-muted"
           >
-            <div className="flex items-center justify-between">
-              <div className="flex min-w-0 items-center gap-2">
-                <AvatarRoot size="sm">
-                  <AvatarImage src={org.logo ?? undefined} alt={org.slug} />
-                  <AvatarFallback>
-                    {org.slug.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </AvatarRoot>
-                <h2 className="truncate font-semibold">{org.slug}</h2>
-              </div>
-              {org.type === "personal" && (
-                <span className="rounded bg-muted px-2 py-1 text-xs">
-                  Personal
-                </span>
-              )}
+            <div className="flex min-w-0 items-center gap-3">
+              <WorkspaceAvatar workspace={org} size="md" />
+              <WorkspaceLabel
+                workspace={toWorkspaceOption(org, {
+                  name: org.name || org.slug,
+                })}
+              />
             </div>
             <p className="mt-1 text-muted-foreground text-sm">
               {org.roles.join(", ")}
