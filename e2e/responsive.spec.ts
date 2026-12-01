@@ -22,14 +22,18 @@ test.describe("Mobile Responsiveness", () => {
 
     test("pricing page stacks cards vertically", async ({ page }) => {
       await page.goto("/pricing");
-      await expect(page.getByText("Free")).toBeVisible();
-      await expect(page.getByText("Pro")).toBeVisible();
-      await expect(page.getByText("Team")).toBeVisible();
+      await expect(page.getByText("Free", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Synapse Pro", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Synapse Team", { exact: true }),
+      ).toBeVisible();
     });
 
-    test("dashboard sidebar navigation is accessible on mobile", async ({
-      page,
-    }) => {
+    test("dashboard sidebar navigation is accessible on mobile", {
+      tag: "@authenticated",
+    }, async ({ page }) => {
       await page.goto("/dashboard");
 
       // Dashboard sidebar links (API Keys, Settings) should be reachable
@@ -62,7 +66,9 @@ test.describe("Mobile Responsiveness", () => {
   test.describe("tablet (768px)", () => {
     test.use({ viewport: { width: 768, height: 1024 } });
 
-    test("dashboard shows sidebar navigation", async ({ page }) => {
+    test("dashboard shows sidebar navigation", {
+      tag: "@authenticated",
+    }, async ({ page }) => {
       await page.goto("/dashboard");
       // At tablet+, sidebar nav should be visible
       const sidebar = page.locator("nav");
@@ -83,9 +89,13 @@ test.describe("Mobile Responsiveness", () => {
     test("pricing cards display in row", async ({ page }) => {
       await page.goto("/pricing");
       // All three cards should be visible at once
-      await expect(page.getByText("Free")).toBeVisible();
-      await expect(page.getByText("Pro")).toBeVisible();
-      await expect(page.getByText("Team")).toBeVisible();
+      await expect(page.getByText("Free", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Synapse Pro", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Synapse Team", { exact: true }),
+      ).toBeVisible();
     });
   });
 });

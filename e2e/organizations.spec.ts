@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Organizations", () => {
+test.describe("Organizations", { tag: "@authenticated" }, () => {
   test("organization detail page loads without crashing", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {

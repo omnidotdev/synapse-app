@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Dashboard", () => {
+test.describe("Dashboard", { tag: "@authenticated" }, () => {
   test.describe("Overview", () => {
     test("displays overview heading and stats", async ({ page }) => {
       await page.goto("/dashboard");

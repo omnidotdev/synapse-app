@@ -10,9 +10,7 @@ test.describe("Home Page", () => {
     await homePage.goto();
     await expect(homePage.getHeader()).toBeVisible();
     await expect(
-      homePage.page
-        .locator("header")
-        .getByRole("heading", { name: "Synapse", level: 1 }),
+      homePage.page.locator("header").getByRole("link", { name: "Synapse" }),
     ).toBeVisible();
   });
 
@@ -20,11 +18,14 @@ test.describe("Home Page", () => {
     await homePage.goto();
     // Hero heading
     await expect(
-      homePage.page.getByRole("heading", { name: "Synapse" }).first(),
+      homePage.page.getByRole("heading", {
+        name: "One endpoint for every model",
+        level: 1,
+      }),
     ).toBeVisible();
     // Tagline
     await expect(
-      homePage.page.getByText("The cortex for your AI stack"),
+      homePage.page.getByText(/Route, fail over, and meter every LLM/),
     ).toBeVisible();
   });
 

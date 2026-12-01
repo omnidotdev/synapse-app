@@ -34,7 +34,7 @@ test.describe("Dark Mode", () => {
   });
 
   test("homepage code block JSON keys are visible", async ({ page }) => {
-    const codeBlock = page.locator('text=\'"model": "auto"\'');
+    const codeBlock = page.locator("pre").getByText('"model"', { exact: true });
     await expect(codeBlock).toBeVisible();
 
     const color = await codeBlock.evaluate((e) => getComputedStyle(e).color);

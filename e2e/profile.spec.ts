@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Profile Page", () => {
+test.describe("Profile Page", { tag: "@authenticated" }, () => {
   test("displays welcome heading", async ({ page }) => {
     await page.goto("/profile");
     await expect(page.getByText(/welcome/i)).toBeVisible();

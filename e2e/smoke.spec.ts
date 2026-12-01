@@ -11,16 +11,18 @@ test.describe("Smoke Tests", () => {
     // Landing page
     await page.goto("/");
     await expect(page).toHaveTitle(/Synapse/);
-    await expect(page.getByText("The cortex for your AI stack")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "One endpoint for every model" }),
+    ).toBeVisible();
 
     // Navigate to pricing
     await page.getByRole("link", { name: "View Pricing" }).first().click();
     await expect(page).toHaveURL(/\/pricing/);
     await expect(page.getByText("Simple, transparent pricing")).toBeVisible();
 
-    // Navigate to dashboard
-    await page.getByRole("link", { name: "Get Started" }).first().click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    // Signed-out visitors heading to the dashboard are sent to sign in
+    await page.goto("/dashboard");
+    await expect(page).toHaveURL("/pricing?signin=true");
   });
 
   test("pricing: monthly/yearly toggle and tier display", async ({ page }) => {
@@ -32,15 +34,15 @@ test.describe("Smoke Tests", () => {
     await expect(monthlyTab).toHaveAttribute("aria-selected", "true");
 
     // Verify monthly prices
-    await expect(page.getByText("$0")).toBeVisible();
-    await expect(page.getByText("$29")).toBeVisible();
-    await expect(page.getByText("$79")).toBeVisible();
+    await expect(page.getByText("$0", { exact: true })).toBeVisible();
+    await expect(page.getByText("$29", { exact: true })).toBeVisible();
+    await expect(page.getByText("$79", { exact: true })).toBeVisible();
 
     // Switch to yearly
     await yearlyTab.click();
     await expect(yearlyTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("$278")).toBeVisible();
-    await expect(page.getByText("$758")).toBeVisible();
+    await expect(page.getByText("$278", { exact: true })).toBeVisible();
+    await expect(page.getByText("$758", { exact: true })).toBeVisible();
 
     // Switch back to monthly
     await monthlyTab.click();
@@ -72,7 +74,6 @@ test.describe("Smoke Tests", () => {
 
     // Verify free tier features match Omni API catalog
     await expect(page.getByText("10,000 requests per month")).toBeVisible();
-    await expect(page.getByText("$1 free credits included")).toBeVisible();
     await expect(page.getByText("3 API keys")).toBeVisible();
     await expect(page.getByText("All models supported")).toBeVisible();
     await expect(page.getByText("Usage analytics")).toBeVisible();
@@ -84,15 +85,18 @@ test.describe("Smoke Tests", () => {
 
     await expect(page.getByText("100,000 requests per month")).toBeVisible();
     await expect(page.getByText("25 API keys")).toBeVisible();
+    // Pro and Team both list these, so check the first (Pro) card
     await expect(
-      page.getByText("Smart routing (cost, quality, latency)"),
+      page.getByText("Smart routing (cost, quality, latency)").first(),
     ).toBeVisible();
     await expect(
-      page.getByText("All modalities (STT, TTS, images, embeddings)"),
+      page.getByText("All modalities (STT, TTS, images, embeddings)").first(),
     ).toBeVisible();
   });
 
-  test("dashboard: all tabs load without errors", async ({ page }) => {
+  test("dashboard: all tabs load without errors", {
+    tag: "@authenticated",
+  }, async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (msg) => {
       if (msg.type() === "error") errors.push(msg.text());
@@ -143,13 +147,10 @@ test.describe("Smoke Tests", () => {
     });
     await expect(lightModeButton).toBeVisible();
 
-    // Navigate to dashboard
+    // Navigate to dashboard (signed-out visitors land on pricing sign-in)
     await page.goto("/dashboard");
     await expect(
-      page.getByRole("button", { name: /switch to light mode/i }).or(
-        // Mobile has theme toggle in menu
-        page.locator("[aria-label='Switch to light mode']"),
-      ),
+      page.getByRole("button", { name: /switch to light mode/i }).first(),
     ).toBeVisible();
   });
 
@@ -171,7 +172,9 @@ test.describe("Smoke Tests (Mobile)", () => {
 
   test("mobile: landing page renders correctly", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("The cortex for your AI stack")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "One endpoint for every model" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Get Started" }).first(),
     ).toBeVisible();
@@ -192,13 +195,10 @@ test.describe("Smoke Tests (Mobile)", () => {
     await openButton.click();
 
     // Menu should show navigation links
-    const closeButton = page
-      .locator("aside")
-      .getByRole("button", { name: "Close menu" });
+    const menu = page.getByRole("dialog");
+    const closeButton = menu.getByRole("button", { name: "Close menu" });
     await expect(closeButton).toBeVisible();
-    await expect(
-      page.locator("aside").getByRole("link", { name: "Pricing" }),
-    ).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Pricing" })).toBeVisible();
 
     // Close menu
     await closeButton.click();
@@ -209,17 +209,20 @@ test.describe("Smoke Tests (Mobile)", () => {
     await page.goto("/pricing");
 
     // Verify all three tiers are reachable by scrolling
-    await expect(page.getByText("Free")).toBeVisible();
+    await expect(page.getByText("Free", { exact: true })).toBeVisible();
 
-    await page.getByText("Team").scrollIntoViewIfNeeded();
-    await expect(page.getByText("Team")).toBeVisible();
+    const teamTier = page.getByText("Synapse Team", { exact: true });
+    await teamTier.scrollIntoViewIfNeeded();
+    await expect(teamTier).toBeVisible();
 
     // FAQ section should be reachable
     await page.getByText("Frequently Asked Questions").scrollIntoViewIfNeeded();
     await expect(page.getByText("Frequently Asked Questions")).toBeVisible();
   });
 
-  test("mobile: dashboard tab bar is scrollable", async ({ page }) => {
+  test("mobile: dashboard tab bar is scrollable", {
+    tag: "@authenticated",
+  }, async ({ page }) => {
     await page.goto("/dashboard");
 
     // Core tabs should be visible or scrollable

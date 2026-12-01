@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Usage Page", () => {
+test.describe("Usage Page", { tag: "@authenticated" }, () => {
   test("usage limits reflect free plan limits", async ({ page }) => {
     await page.goto("/dashboard/usage");
 
