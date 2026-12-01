@@ -8,24 +8,14 @@ import {
   CardRoot,
   CardTitle,
 } from "@omnidotdev/thornberry/card";
-import {
-  MenuContent,
-  MenuItem,
-  MenuItemGroup,
-  MenuItemGroupLabel,
-  MenuItemText,
-  MenuPositioner,
-  MenuRoot,
-  MenuSeparator,
-  MenuTrigger,
-} from "@omnidotdev/thornberry/menu";
+import { WorkspaceMenu } from "@omnidotdev/thornberry/workspace-switcher";
 import { useMutation } from "@tanstack/react-query";
 import {
   useNavigate,
   useRouteContext,
   useSearch,
 } from "@tanstack/react-router";
-import { BuildingIcon, CheckIcon, PlusIcon } from "lucide-react";
+import { CheckIcon, PlusIcon } from "lucide-react";
 
 import authClient from "@/lib/auth/authClient";
 import useHubLoginHint from "@/lib/auth/useHubLoginHint";
@@ -33,6 +23,7 @@ import { upgradePlanUrl } from "@/lib/billing/hubLinks";
 import { ACCOUNT_URL, BASE_URL } from "@/lib/config/env.config";
 import { capitalizeFirstLetter } from "@/lib/util";
 import cn from "@/lib/utils";
+import workspaceOption from "@/lib/workspace/workspaceOption";
 
 import type { Price, Subscription } from "@omnidotdev/providers/billing";
 import type { Workspace } from "@/lib/context/workspace.context";
@@ -95,13 +86,33 @@ const PriceCard = ({
 
   const getTierIndex = (t: Tier): number => TIER_ORDER.indexOf(t);
 
+  // Offer every workspace, upgradeable ones first; one already on this tier or
+  // higher shows its plan and cannot be picked
   const allOrgs = organizations;
-  const upgradeableOrgs = allOrgs.filter(
-    (org) => getTierIndex(getOrgTier(org.id)) < getTierIndex(tier),
-  );
-  const nonUpgradeableOrgs = allOrgs.filter(
-    (org) => getTierIndex(getOrgTier(org.id)) >= getTierIndex(tier),
-  );
+  const canUpgrade = (org: Workspace) =>
+    getTierIndex(getOrgTier(org.id)) < getTierIndex(tier);
+  const workspaceOptions = [
+    ...allOrgs.filter(canUpgrade).map((org) =>
+      workspaceOption(org, {
+        status: { label: "Upgrade", tone: "brand" },
+      }),
+    ),
+    ...allOrgs
+      .filter((org) => !canUpgrade(org))
+      .map((org) => {
+        const orgTier = getOrgTier(org.id);
+
+        return workspaceOption(org, {
+          status: {
+            label:
+              orgTier === tier
+                ? "Current plan"
+                : capitalizeFirstLetter(orgTier),
+          },
+          disabled: true,
+        });
+      }),
+  ];
 
   // Auto-open dropdown when returning from sign-in with tier param
   const shouldAutoOpen = search.tier === tier && !!auth;
@@ -121,16 +132,16 @@ const PriceCard = ({
       loginHint,
     });
 
-  // Handle workspace selection from dropdown. A new workspace is created on
-  // the account hub's workspaces console, the one place workspaces are made
+  // Picking a workspace opens the hub's confirm step for it
   const handleWorkspaceSelect = (workspaceId: string) => {
-    const href =
-      workspaceId === "create-new"
-        ? workspacesUrl(ACCOUNT_URL, { loginHint })
-        : planUrl(allOrgs.find((org) => org.id === workspaceId)?.slug);
+    const href = planUrl(allOrgs.find((org) => org.id === workspaceId)?.slug);
 
     if (href) window.location.assign(href);
   };
+
+  // A new workspace is created on the account hub's workspaces console, the
+  // one place workspaces are made
+  const newWorkspaceHref = workspacesUrl(ACCOUNT_URL, { loginHint });
 
   const handleClick = () => {
     if (!auth) {
@@ -206,88 +217,26 @@ const PriceCard = ({
         </div>
 
         {showDropdown ? (
-          <MenuRoot
+          <WorkspaceMenu
+            workspaces={workspaceOptions}
+            onSelect={handleWorkspaceSelect}
+            groupLabel="Your workspaces"
             defaultOpen={shouldAutoOpen}
-            onSelect={({ value }) => handleWorkspaceSelect(value)}
+            actions={
+              newWorkspaceHref
+                ? [
+                    {
+                      id: "create-new",
+                      label: "New workspace",
+                      icon: <PlusIcon className="size-4" />,
+                      href: newWorkspaceHref,
+                    },
+                  ]
+                : []
+            }
           >
-            <MenuTrigger asChild>
-              <Button variant={buttonVariant}>{getButtonContent()}</Button>
-            </MenuTrigger>
-            <MenuPositioner className="!w-[var(--reference-width)]">
-              <MenuContent className="w-full">
-                {allOrgs.length > 0 && (
-                  <>
-                    <MenuItemGroup>
-                      <MenuItemGroupLabel className="text-muted-foreground">
-                        Your workspaces
-                      </MenuItemGroupLabel>
-
-                      {upgradeableOrgs.map((org) => (
-                        <MenuItem
-                          key={org.id}
-                          value={org.id}
-                          className="cursor-pointer"
-                        >
-                          <MenuItemText className="flex w-full items-center gap-2">
-                            <BuildingIcon
-                              size={16}
-                              className="text-muted-foreground"
-                            />
-                            <span className="flex-1 truncate font-medium text-sm">
-                              {org.slug}
-                            </span>
-                            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary text-xs dark:text-primary-300">
-                              Upgrade
-                            </span>
-                          </MenuItemText>
-                        </MenuItem>
-                      ))}
-
-                      {nonUpgradeableOrgs.map((org) => {
-                        const orgTier = getOrgTier(org.id);
-                        const isSameTier = orgTier === tier;
-
-                        return (
-                          <MenuItem
-                            key={org.id}
-                            value={org.id}
-                            disabled
-                            className="opacity-60"
-                          >
-                            <MenuItemText className="flex w-full items-center gap-2">
-                              <BuildingIcon
-                                size={16}
-                                className="text-muted-foreground"
-                              />
-                              <span className="flex-1 truncate font-medium text-sm">
-                                {org.slug}
-                              </span>
-                              <span className="rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
-                                {isSameTier
-                                  ? "Current plan"
-                                  : capitalizeFirstLetter(orgTier)}
-                              </span>
-                            </MenuItemText>
-                          </MenuItem>
-                        );
-                      })}
-                    </MenuItemGroup>
-
-                    <MenuSeparator />
-                  </>
-                )}
-
-                <MenuItemGroup>
-                  <MenuItem value="create-new" className="cursor-pointer">
-                    <MenuItemText className="flex w-full items-center gap-2">
-                      <PlusIcon size={16} className="text-muted-foreground" />
-                      <span className="font-medium text-sm">New workspace</span>
-                    </MenuItemText>
-                  </MenuItem>
-                </MenuItemGroup>
-              </MenuContent>
-            </MenuPositioner>
-          </MenuRoot>
+            <Button variant={buttonVariant}>{getButtonContent()}</Button>
+          </WorkspaceMenu>
         ) : auth ? (
           <Button variant={buttonVariant} onClick={handleClick}>
             {getButtonContent()}

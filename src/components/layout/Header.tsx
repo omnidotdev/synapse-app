@@ -16,6 +16,14 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@omnidotdev/thornberry/menu";
+import {
+  SheetBackdrop,
+  SheetContent,
+  SheetPortal,
+  SheetPositioner,
+  SheetRoot,
+  SheetTitle,
+} from "@omnidotdev/thornberry/sheet";
 import { useMutation } from "@tanstack/react-query";
 import { useLocation, useRouteContext } from "@tanstack/react-router";
 import {
@@ -49,13 +57,14 @@ const Header = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Prevent body scroll when mobile menu is open
+  // Close the drawer when the window widens to the desktop header, so its
+  // page scroll lock never outlives the drawer it belongs to
   useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [mobileMenuOpen]);
+    const desktop = window.matchMedia("(min-width: 40rem)");
+    const onChange = () => desktop.matches && setMobileMenuOpen(false);
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, []);
 
   const isDashboardRoute = location.pathname.startsWith("/dashboard");
 
@@ -201,146 +210,148 @@ const Header = () => {
         </div>
       </header>
 
-      {/* Mobile sidebar */}
-      <div
-        className={`fixed inset-0 z-[60] overflow-hidden sm:hidden ${mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none"}`}
+      {/* Mobile sidebar: the shared sheet portals to the body, locks the page
+          behind it, and scrolls its own content on a short screen */}
+      <SheetRoot
+        open={mobileMenuOpen}
+        onOpenChange={({ open }) => setMobileMenuOpen(open)}
       >
-        {/* Backdrop */}
-        <div
-          className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${mobileMenuOpen ? "opacity-100" : "opacity-0"}`}
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-
-        {/* Sidebar panel */}
-        <aside
-          className={`absolute inset-y-0 right-0 z-50 flex w-72 flex-col border-border border-l bg-background shadow-xl transition-transform duration-300 ease-in-out ${mobileMenuOpen ? "translate-x-0" : "translate-x-full"}`}
-        >
-          {/* Sidebar header */}
-          <div className="flex h-16 items-center justify-between border-border border-b px-4">
-            <span className="font-semibold text-sm">{app.name}</span>
-            <button
-              type="button"
-              aria-label="Close menu"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-              onClick={() => setMobileMenuOpen(false)}
+        <SheetPortal>
+          <SheetBackdrop className="bg-black/50 backdrop-blur-none sm:hidden" />
+          <SheetPositioner>
+            <SheetContent
+              side="right"
+              className="flex w-72 flex-col border-border bg-background shadow-xl sm:hidden"
             >
-              <XIcon className="size-5" />
-            </button>
-          </div>
-
-          {/* Nav links */}
-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
-            <InternalLink
-              to="/pricing"
-              variant="ghost"
-              className="min-h-[44px] justify-start"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Pricing
-            </InternalLink>
-
-            {isAuthenticated && (
-              <InternalLink
-                to="/dashboard"
-                variant="ghost"
-                className="min-h-[44px] justify-start"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Dashboard
-              </InternalLink>
-            )}
-
-            {isAuthenticated && isDashboardRoute && (
-              <div className="ml-2 flex flex-col gap-1 border-border border-l pl-3">
-                <InternalLink
-                  to="/dashboard"
-                  variant="ghost"
-                  className="min-h-[44px] justify-start gap-2 text-sm"
+              {/* Sidebar header */}
+              <div className="flex h-16 items-center justify-between border-border border-b px-4">
+                <SheetTitle className="font-semibold text-sm">
+                  {app.name}
+                </SheetTitle>
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <LayoutDashboardIcon className="size-4" />
-                  Overview
-                </InternalLink>
-                <InternalLink
-                  to="/dashboard/keys"
-                  variant="ghost"
-                  className="min-h-[44px] justify-start gap-2 text-sm"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <KeyIcon className="size-4" />
-                  Keys
-                </InternalLink>
-                <InternalLink
-                  to="/dashboard/usage"
-                  variant="ghost"
-                  className="min-h-[44px] justify-start gap-2 text-sm"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <BarChart3Icon className="size-4" />
-                  Usage
-                </InternalLink>
-                <InternalLink
-                  to="/dashboard/billing"
-                  variant="ghost"
-                  className="min-h-[44px] justify-start gap-2 text-sm"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <CreditCardIcon className="size-4" />
-                  Billing
-                </InternalLink>
-                <InternalLink
-                  to="/dashboard/settings"
-                  variant="ghost"
-                  className="min-h-[44px] justify-start gap-2 text-sm"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <SettingsIcon className="size-4" />
-                  Settings
-                </InternalLink>
+                  <XIcon className="size-5" />
+                </button>
               </div>
-            )}
 
-            {isAuthenticated && (
-              <InternalLink
-                to="/profile"
-                variant="ghost"
-                className="min-h-[44px] justify-start"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Profile
-              </InternalLink>
-            )}
-          </nav>
+              {/* Nav links */}
+              <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+                <InternalLink
+                  to="/pricing"
+                  variant="ghost"
+                  className="min-h-[44px] justify-start"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Pricing
+                </InternalLink>
 
-          {/* Footer */}
-          <div className="flex items-center justify-between border-border border-t px-4 py-3">
-            <ThemeToggle />
+                {isAuthenticated && (
+                  <InternalLink
+                    to="/dashboard"
+                    variant="ghost"
+                    className="min-h-[44px] justify-start"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Dashboard
+                  </InternalLink>
+                )}
 
-            {isAuthenticated ? (
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  handleSignOut();
-                }}
-              >
-                Sign Out
-              </Button>
-            ) : (
-              <Button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  signIn();
-                }}
-                disabled={isSignInPending}
-              >
-                Sign In
-              </Button>
-            )}
-          </div>
-        </aside>
-      </div>
+                {isAuthenticated && isDashboardRoute && (
+                  <div className="ml-2 flex flex-col gap-1 border-border border-l pl-3">
+                    <InternalLink
+                      to="/dashboard"
+                      variant="ghost"
+                      className="min-h-[44px] justify-start gap-2 text-sm"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <LayoutDashboardIcon className="size-4" />
+                      Overview
+                    </InternalLink>
+                    <InternalLink
+                      to="/dashboard/keys"
+                      variant="ghost"
+                      className="min-h-[44px] justify-start gap-2 text-sm"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <KeyIcon className="size-4" />
+                      Keys
+                    </InternalLink>
+                    <InternalLink
+                      to="/dashboard/usage"
+                      variant="ghost"
+                      className="min-h-[44px] justify-start gap-2 text-sm"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <BarChart3Icon className="size-4" />
+                      Usage
+                    </InternalLink>
+                    <InternalLink
+                      to="/dashboard/billing"
+                      variant="ghost"
+                      className="min-h-[44px] justify-start gap-2 text-sm"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <CreditCardIcon className="size-4" />
+                      Billing
+                    </InternalLink>
+                    <InternalLink
+                      to="/dashboard/settings"
+                      variant="ghost"
+                      className="min-h-[44px] justify-start gap-2 text-sm"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <SettingsIcon className="size-4" />
+                      Settings
+                    </InternalLink>
+                  </div>
+                )}
+
+                {isAuthenticated && (
+                  <InternalLink
+                    to="/profile"
+                    variant="ghost"
+                    className="min-h-[44px] justify-start"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Profile
+                  </InternalLink>
+                )}
+              </nav>
+
+              {/* Footer */}
+              <div className="flex items-center justify-between border-border border-t px-4 py-3">
+                <ThemeToggle />
+
+                {isAuthenticated ? (
+                  <Button
+                    variant="destructive"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleSignOut();
+                    }}
+                  >
+                    Sign Out
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      signIn();
+                    }}
+                    disabled={isSignInPending}
+                  >
+                    Sign In
+                  </Button>
+                )}
+              </div>
+            </SheetContent>
+          </SheetPositioner>
+        </SheetPortal>
+      </SheetRoot>
     </>
   );
 };
