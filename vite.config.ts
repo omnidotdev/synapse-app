@@ -53,7 +53,9 @@ const config = defineConfig(({ command }) => ({
     viteTsConfigPaths({
       projects: ["./tsconfig.json"],
     }),
-    imagetools(),
+    // share images (`src/assets/og`) are served byte for byte: imagetools would
+    // re-encode them, and a hand-designed share image must keep its pixels
+    imagetools({ exclude: ["public/**/*", /\/src\/assets\/og\//] }),
     tailwindcss(),
     tanstackStart(),
     viteReact(),
