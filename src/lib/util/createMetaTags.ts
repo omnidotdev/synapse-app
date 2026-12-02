@@ -1,10 +1,11 @@
+import ogImage from "@/assets/og/og.png?url";
 import app from "@/lib/config/app.config";
 import { BASE_URL } from "@/lib/config/env.config";
 
 /**
  * Optional overrides for meta tag generation. Any field left unset falls back to
  * the app defaults (`app.name`, `app.description`, `app.url`) or the default
- * Open Graph image at `${baseUrl}/og.png`.
+ * Open Graph image (`src/assets/og/og.png`, fingerprinted by Vite).
  */
 interface Params {
   /** Page title, rendered as `${title} | ${app.name}` */
@@ -30,6 +31,12 @@ const createMetaTags = ({
   keywords,
 }: Params = {}) => {
   const baseUrl = BASE_URL || app.url;
+
+  // the default share image is imported so Vite fingerprints its URL
+  // (`/assets/og-<hash>.png`): link previews cache an image by URL for days,
+  // so a changed image must get a new URL. The unversioned `public/og.png`
+  // copy keeps serving links already shared
+  const defaultImage = new URL(ogImage, baseUrl).toString();
 
   const DEFAULT_KEYWORDS =
     "AI router, LLM gateway, inference routing, MCP, STT, TTS, API management, multi-provider, Synapse, Omni";
@@ -69,10 +76,9 @@ const createMetaTags = ({
           { property: "og:image:height", content: "630" },
         ]
       : [
-          // default social image, served statically from public/og.png
-          { name: "twitter:image", content: `${baseUrl}/og.png` },
+          { name: "twitter:image", content: defaultImage },
           { name: "twitter:card", content: "summary_large_image" },
-          { property: "og:image", content: `${baseUrl}/og.png` },
+          { property: "og:image", content: defaultImage },
           { property: "og:image:width", content: "1200" },
           { property: "og:image:height", content: "630" },
         ]),
