@@ -5,11 +5,7 @@ import { z } from "zod";
 import getAuthz from "@/lib/providers/authz";
 import { authMiddleware } from "@/server/middleware";
 
-import type {
-  PermissionCheck,
-  WardenRelation,
-  WardenResourceType,
-} from "@omnidotdev/providers";
+import type { WardenRelation, WardenResourceType } from "@omnidotdev/providers";
 
 /**
  * The Warden subject for a session: the identity provider (Gatekeeper) user
@@ -123,8 +119,6 @@ const checkSchema = z
     { path: ["permission"], message: "Unknown relation for resource type" },
   );
 
-const batchCheckSchema = z.object({ checks: z.array(checkSchema) });
-
 /**
  * Check if the current user has permission on a resource.
  * Returns true if authz is not configured (graceful degradation).
@@ -144,48 +138,4 @@ export const checkPermission = createServerFn({ method: "POST" })
       // validated against the resource type by checkSchema's refine
       data.permission as WardenRelation,
     );
-  });
-
-/**
- * Batch check permissions for multiple resources.
- * Returns an array of booleans corresponding to each check.
- * All return true if authz is not configured.
- */
-export const batchCheckPermissions = createServerFn({ method: "POST" })
-  .inputValidator((data) => batchCheckSchema.parse(data))
-  .middleware([authMiddleware])
-  .handler(async ({ data, context }): Promise<boolean[]> => {
-    const authz = getAuthz();
-    if (!authz) return data.checks.map(() => true);
-
-    const userId = wardenSubject(context.session);
-
-    // permission validated against the resource type by checkSchema's refine
-    const checks = data.checks.map(
-      (check): PermissionCheck =>
-        ({
-          userId,
-          resourceType: check.resourceType,
-          resourceId: check.resourceId,
-          permission: check.permission,
-        }) as PermissionCheck,
-    );
-
-    if (!authz.checkPermissionsBatch) {
-      const results: boolean[] = [];
-      for (const check of checks) {
-        results.push(
-          await authz.checkPermission(
-            check.userId,
-            check.resourceType,
-            check.resourceId,
-            check.permission as WardenRelation,
-          ),
-        );
-      }
-      return results;
-    }
-
-    const results = await authz.checkPermissionsBatch(checks);
-    return results.map((result) => result.allowed);
   });
