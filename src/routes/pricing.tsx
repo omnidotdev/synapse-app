@@ -260,6 +260,12 @@ const PricingPage = () => {
       return true;
     });
 
+  // Synapse is sold monthly only, so the interval switch shows only while a
+  // yearly price is on sale
+  const hasYearly = prices.some(
+    (price: Price) => price.recurring?.interval === "year",
+  );
+
   // Extract Team price from Stripe (if it exists) so it renders via TeamTierCard
   const teamPrice =
     filteredPrices.find(
@@ -287,15 +293,17 @@ const PricingPage = () => {
         value={tabs}
         className="mt-12 flex w-full flex-col lg:w-fit"
       >
-        <TabsList className="place-self-center">
-          <TabsTrigger value="month">Monthly</TabsTrigger>
-          <TabsTrigger value="year">
-            Yearly{" "}
-            <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-medium text-primary text-xs dark:text-primary-300">
-              Save 20%
-            </span>
-          </TabsTrigger>
-        </TabsList>
+        {hasYearly && (
+          <TabsList className="place-self-center">
+            <TabsTrigger value="month">Monthly</TabsTrigger>
+            <TabsTrigger value="year">
+              Yearly{" "}
+              <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 font-medium text-primary text-xs dark:text-primary-300">
+                Save 20%
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        )}
 
         {tabs.value != null && (
           <TabsContent
