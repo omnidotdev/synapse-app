@@ -25,27 +25,15 @@ test.describe("Smoke Tests", () => {
     await expect(page).toHaveURL("/pricing?signin=true");
   });
 
-  test("pricing: monthly/yearly toggle and tier display", async ({ page }) => {
+  test("pricing: monthly tier display", async ({ page }) => {
     await page.goto("/pricing");
 
-    // Monthly is default
-    const monthlyTab = page.getByRole("tab", { name: /monthly/i });
-    const yearlyTab = page.getByRole("tab", { name: /yearly/i });
-    await expect(monthlyTab).toHaveAttribute("aria-selected", "true");
+    // Plans are sold monthly only, so there is no billing period toggle
+    await expect(page.getByRole("tab", { name: /yearly/i })).toHaveCount(0);
 
-    // Verify monthly prices
     await expect(page.getByText("$0", { exact: true })).toBeVisible();
     await expect(page.getByText("$29", { exact: true })).toBeVisible();
     await expect(page.getByText("$79", { exact: true })).toBeVisible();
-
-    // Switch to yearly
-    await yearlyTab.click();
-    await expect(yearlyTab).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByText("$278", { exact: true })).toBeVisible();
-    await expect(page.getByText("$758", { exact: true })).toBeVisible();
-
-    // Switch back to monthly
-    await monthlyTab.click();
     await expect(page.getByText("/month").first()).toBeVisible();
   });
 

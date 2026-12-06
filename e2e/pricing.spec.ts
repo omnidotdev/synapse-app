@@ -11,29 +11,12 @@ test.describe("Pricing Page", () => {
     await expect(pricingPage.getHeading()).toBeVisible();
   });
 
-  test("displays monthly/yearly tabs", async ({ pricingPage }) => {
+  test("sells monthly only, with no billing period toggle", async ({
+    pricingPage,
+  }) => {
     await pricingPage.goto();
-    await expect(pricingPage.getMonthlyTab()).toBeVisible();
-    await expect(pricingPage.getYearlyTab()).toBeVisible();
-  });
-
-  test("monthly tab is selected by default", async ({ pricingPage }) => {
-    await pricingPage.goto();
-    await expect(pricingPage.getMonthlyTab()).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-  });
-
-  test("yearly tab switches pricing", async ({ pricingPage }) => {
-    await pricingPage.goto();
-    await pricingPage.getYearlyTab().click();
-    await expect(pricingPage.getYearlyTab()).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
-    // Yearly price should be visible
-    await expect(pricingPage.page.getByText("/year").first()).toBeVisible();
+    await expect(pricingPage.getMonthlyTab()).toHaveCount(0);
+    await expect(pricingPage.getYearlyTab()).toHaveCount(0);
   });
 
   test("displays FAQ section", async ({ pricingPage }) => {
