@@ -7,17 +7,6 @@
 
 **Synapse App** is the dashboard for Synapse, built with [TanStack Start](https://tanstack.com/start) and TypeScript.
 
-## Features
-
-- 🚀 **Modern React Stack**: [TanStack Start](https://tanstack.com/start) with SSR and TypeScript
-- 🔐 **Auth**: JWT via OIDC with JWKS validation, protected routes, server-side middleware
-- 🎨 **UI/UX**: [Ark UI](https://ark-ui.com), [Tailwind CSS](https://tailwindcss.com) v4, dark/light theme, [Sonner](https://sonner.emilkowal.ski) toasts
-- 📱 **PWA**: web app manifest, installable, icons synced from the product catalog, [Unlighthouse](https://unlighthouse.dev) audits
-- 📊 **Data**: [TanStack Query](https://tanstack.com/query), [TanStack Table](https://tanstack.com/table), [GraphQL Code Generator](https://the-guild.dev/graphql/codegen), [Zod](https://zod.dev)
-- 🧪 **Testing**: [Bun test runner](https://bun.sh/docs/cli/test), [Testing Library](https://testing-library.com), [Playwright](https://playwright.dev), [MSW](https://mswjs.io)
-- 🛠️ **DX**: HMR, [Biome](https://biomejs.dev), [Husky](https://typicode.github.io/husky), [Knip](https://knip.dev), [Tilt](https://tilt.dev)
-- 🚢 **Production Ready**: SSR, TLS, Vite build, route-based code splitting
-
 ## Local Development
 
 First, `cp .env.local.template .env.local` and fill in the values.
@@ -61,26 +50,6 @@ bun brand:sync
 ```
 
 Run it again whenever the logo changes in the catalog, then commit `public/brand/` and `public/favicon.ico`. A network failure or unknown product prints a warning and leaves the committed kit in place. The header's `LogoLockup` and the 404 page render `/brand/mark.svg`.
-
-### PWA Audit (Optional)
-
-Run a comprehensive PWA audit with [Unlighthouse](https://unlighthouse.dev):
-
-```sh
-# first, start the dev server
-bun dev
-
-# in another terminal, run the audit
-bun pwa:audit
-```
-
-This crawls the entire site and runs Google Lighthouse audits on each page, providing a dashboard with:
-
-- Performance scores
-- Accessibility checks
-- Best practices
-- SEO analysis
-- PWA compliance
 
 ## Docker
 
