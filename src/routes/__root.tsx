@@ -28,7 +28,7 @@ import ThemeProvider from "@/providers/ThemeProvider";
 import { fetchSession } from "@/server/functions/auth";
 import { getThemeServerFn } from "@/server/functions/theme";
 
-import type { OrganizationClaim } from "@omnidotdev/providers/auth";
+import type { AuthStatus, OrganizationClaim } from "@omnidotdev/providers/auth";
 import type { QueryClient } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
 import type { ClientSession } from "@/lib/auth/clientSession";
@@ -47,6 +47,10 @@ export const Route = createRootRouteWithContext<{
   auth: ClientSession | null;
   organizations: OrganizationClaim[];
   authDegraded: boolean;
+  /** How the identity provider judges the sign-in (see `useIdentitySync`) */
+  authStatus?: AuthStatus;
+  /** Fingerprint of the identity provider session the sign-in belongs to */
+  idpSessionHash?: string;
 }>()({
   beforeLoad: async ({ context: { queryClient } }) => {
     try {
@@ -54,14 +58,27 @@ export const Route = createRootRouteWithContext<{
       // session instead of re-fetching on every route change. This prevents
       // a race where a transient fetch failure returns auth:null and the
       // _app guard redirects the user away from protected routes.
-      const { session, organizations, authDegraded, authBaseUrl } =
-        await queryClient.ensureQueryData({
-          queryKey: SESSION_QUERY_KEY,
-          queryFn: () => fetchSession(),
-          staleTime: SESSION_STALE_TIME,
-        });
+      const {
+        session,
+        organizations,
+        authDegraded,
+        authStatus,
+        idpSessionHash,
+        authBaseUrl,
+      } = await queryClient.ensureQueryData({
+        queryKey: SESSION_QUERY_KEY,
+        queryFn: () => fetchSession(),
+        staleTime: SESSION_STALE_TIME,
+      });
 
-      return { auth: session, organizations, authDegraded, authBaseUrl };
+      return {
+        auth: session,
+        organizations,
+        authDegraded,
+        authStatus,
+        idpSessionHash,
+        authBaseUrl,
+      };
     } catch {
       // Gracefully degrade so public pages (landing, pricing) still render
       // when the auth service is unreachable or misconfigured
@@ -69,6 +86,8 @@ export const Route = createRootRouteWithContext<{
         auth: null,
         organizations: [],
         authDegraded: false,
+        authStatus: undefined,
+        idpSessionHash: undefined,
         authBaseUrl: undefined,
       };
     }

@@ -34,6 +34,8 @@ const loadSession = async (forceRefreshOrgs = false) => {
       session: null,
       organizations: [],
       authDegraded: false,
+      authStatus: undefined,
+      idpSessionHash: undefined,
       authBaseUrl,
     };
   }
@@ -43,11 +45,18 @@ const loadSession = async (forceRefreshOrgs = false) => {
   // without a fresh token and userinfo org hydration was skipped, leaving
   // organizations empty. This is distinct from a genuinely organization-less
   // user (who has a valid access token), and the organizations page uses it to
-  // prompt a re-login instead of the silent "No organizations yet" empty state
+  // prompt a re-login instead of the silent "No organizations yet" empty state.
+  // A sign-in Omni ended (the identity provider refused the token, e.g. after
+  // signing out elsewhere) comes back without a token too. `authStatus` tells
+  // the two apart for the browser, which restores the sign-in once
+  // (useIdentitySync), and `idpSessionHash` lets it notice the Omni session
+  // was replaced by the same account
   return {
     session: toClientSession(session),
     organizations: session.organizations,
     authDegraded: isSessionDegraded(session),
+    authStatus: session.authStatus,
+    idpSessionHash: session.idpSessionHash,
     authBaseUrl,
   };
 };

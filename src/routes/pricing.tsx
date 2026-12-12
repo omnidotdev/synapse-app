@@ -1,4 +1,5 @@
 import { TabsRootProvider, useTabs } from "@ark-ui/react";
+import { startSignInOnce } from "@omnidotdev/providers/react";
 import { Button } from "@omnidotdev/thornberry/button";
 import {
   CardContent,
@@ -238,14 +239,20 @@ const PricingPage = () => {
 
   const tabs = useTabs({ defaultValue: "month" });
 
-  // Auto-trigger OAuth sign-in when redirected from a protected route
+  // Auto-trigger OAuth sign-in when redirected from a protected route. Only
+  // one tab signs in at a time: tabs starting together would overwrite each
+  // other's sign-in state, so the others reload once it completes
   useEffect(() => {
     if (!signin) return;
 
-    authClient.signIn.social({
-      provider: "omni",
-      callbackURL: "/dashboard",
-      disableRedirect: false,
+    startSignInOnce(() =>
+      authClient.signIn.social({
+        provider: "omni",
+        callbackURL: "/dashboard",
+        disableRedirect: false,
+      }),
+    ).catch(() => {
+      // The sign-in button on the page covers a redirect that fails
     });
   }, [signin]);
 

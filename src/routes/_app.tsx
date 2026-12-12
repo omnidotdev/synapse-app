@@ -1,9 +1,15 @@
-import { useIdentitySync } from "@omnidotdev/providers/react";
+import {
+  SessionRecoveryNotice,
+  useIdentitySync,
+} from "@omnidotdev/providers/react";
+import { buttonVariants } from "@omnidotdev/thornberry/button";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   createFileRoute,
   redirect,
   useRouteContext,
+  useRouter,
 } from "@tanstack/react-router";
 
 import { followSignOut, followSwitch } from "@/lib/auth/followIdentity";
@@ -44,21 +50,45 @@ function AuthLayout() {
   const { organizations } = useRouteContext({ strict: false }) as {
     organizations?: Workspace[];
   };
-  const { auth, authBaseUrl } = Route.useRouteContext();
+  const { auth, authBaseUrl, authStatus, idpSessionHash } =
+    Route.useRouteContext();
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
-  // Stay signed in as the same account as Omni: follow a switch or sign-out
-  // made in another app
-  useIdentitySync({
+  // Stay signed in as the same account as Omni (follow a switch or sign-out
+  // made in another app), and restore a sign-in Omni ended, once across every
+  // tab so tabs never race each other's sign-in
+  const { recovery, signInAgain } = useIdentitySync({
     authBaseUrl,
     subject: auth?.user?.identityProviderId,
+    authStatus,
+    idpSessionHash,
     onSignedOut: followSignOut,
     onSwitched: followSwitch,
+    // The root reuses a cached session, so drop it to load the session again
+    recheck: () => {
+      queryClient.removeQueries({ queryKey: ["session"] });
+      return router.invalidate();
+    },
   });
 
   return (
     <WorkspaceProvider workspaces={organizations ?? []}>
       <EventsProvider provider={eventsProvider}>
-        <Outlet />
+        {recovery === "idle" ? (
+          <Outlet />
+        ) : (
+          // A sign-in that ended shows a short wait while it is restored, or
+          // a "Sign in again" prompt, never empty pages
+          <SessionRecoveryNotice
+            recovery={recovery}
+            onSignIn={signInAgain}
+            className="container mx-auto flex flex-col items-center gap-3 px-4 py-24 text-center"
+            titleClassName="text-xl font-semibold"
+            textClassName="text-muted-foreground text-sm"
+            buttonClassName={buttonVariants({ className: "mt-2" })}
+          />
+        )}
       </EventsProvider>
     </WorkspaceProvider>
   );
