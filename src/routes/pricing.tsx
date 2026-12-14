@@ -1,5 +1,8 @@
 import { TabsRootProvider, useTabs } from "@ark-ui/react";
-import { startSignInOnce } from "@omnidotdev/providers/react";
+import {
+  startSignInOnce,
+  validateReturnSearch,
+} from "@omnidotdev/providers/react";
 import { Button } from "@omnidotdev/thornberry/button";
 import {
   CardContent,
@@ -14,7 +17,11 @@ import {
   TabsTrigger,
 } from "@omnidotdev/thornberry/tabs";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, useRouteContext } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect,
+  useRouteContext,
+} from "@tanstack/react-router";
 import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 import { z } from "zod";
@@ -83,12 +90,13 @@ const FreeTierCard = ({ tier }: { tier: string | null }) => {
   const { auth } = useRouteContext({ strict: false });
   const price = FREE_PRICE;
   const isCurrentPlan = !!auth && (!tier || tier === "Free");
+  const { redirect: returnTo } = Route.useSearch();
 
   const { mutateAsync: signIn, isPending: isSignInPending } = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({
         provider: "omni",
-        callbackURL: "/dashboard",
+        callbackURL: returnTo ?? "/dashboard",
         disableRedirect: false,
       }),
   });
@@ -235,26 +243,27 @@ const PricingPage = () => {
     orgSubscriptions = {},
     organizations = [],
   } = Route.useLoaderData();
-  const { signin } = Route.useSearch();
+  const { signin, redirect: returnTo } = Route.useSearch();
 
   const tabs = useTabs({ defaultValue: "month" });
 
-  // Auto-trigger OAuth sign-in when redirected from a protected route. Only
-  // one tab signs in at a time: tabs starting together would overwrite each
-  // other's sign-in state, so the others reload once it completes
+  // Auto-trigger OAuth sign-in when redirected from a protected route, and
+  // return to the page asked for afterwards. Only one tab signs in at a time:
+  // tabs starting together would overwrite each other's sign-in state, so the
+  // others reload once it completes
   useEffect(() => {
     if (!signin) return;
 
     startSignInOnce(() =>
       authClient.signIn.social({
         provider: "omni",
-        callbackURL: "/dashboard",
+        callbackURL: returnTo ?? "/dashboard",
         disableRedirect: false,
       }),
     ).catch(() => {
       // The sign-in button on the page covers a redirect that fails
     });
-  }, [signin]);
+  }, [signin, returnTo]);
 
   // Filter by billing interval and deduplicate by product name (keep first match)
   const seen = new Set<string>();
@@ -354,7 +363,17 @@ const PricingPage = () => {
 export const Route = createFileRoute("/pricing")({
   errorComponent: RouteErrorFallback,
   head: () => ({ meta: createMetaTags({ title: "Pricing" }) }),
-  validateSearch: (search) => searchSchema.parse(search),
+  // A signed-in page reached while signed out arrives with that page in
+  // `redirect` (same-origin paths only), and sign-in returns to it
+  validateSearch: (search: Record<string, unknown>) => ({
+    ...searchSchema.parse(search),
+    ...validateReturnSearch(search),
+  }),
+  beforeLoad: ({ context: { auth }, search }) => {
+    if (auth?.user?.identityProviderId && search.redirect) {
+      throw redirect({ href: search.redirect });
+    }
+  },
   loader: async () => {
     // Only fetch prices when billing is configured; otherwise checkout is
     // unavailable and paid tiers degrade to a Contact Sales CTA
