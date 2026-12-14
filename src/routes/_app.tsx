@@ -30,14 +30,23 @@ const eventsProvider = {
 };
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ context: { auth } }) => {
-    if (!auth) throw redirect({ to: "/pricing", search: { signin: true } });
+  beforeLoad: async ({ context: { auth }, location }) => {
+    // keep the page asked for (an email link, say) through sign-in
+    if (!auth) {
+      throw redirect({
+        to: "/pricing",
+        search: { signin: true, redirect: location.href },
+      });
+    }
 
     // Clear zombie sessions where OAuth cookie exists but user is not
     // provisioned (identityProviderId missing from token enrichment)
     if (!auth.user?.identityProviderId) {
       await signOutLocal();
-      throw redirect({ to: "/pricing", search: { signin: true } });
+      throw redirect({
+        to: "/pricing",
+        search: { signin: true, redirect: location.href },
+      });
     }
   },
   component: AuthLayout,

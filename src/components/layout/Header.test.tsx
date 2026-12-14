@@ -12,6 +12,7 @@ spyOn(TanStackRouter, "useRouter").mockReturnValue({
 spyOn(TanStackRouter, "useLocation").mockReturnValue({
   pathname: "/",
 } as unknown as ReturnType<typeof TanStackRouter.useLocation>);
+spyOn(TanStackRouter, "useSearch").mockReturnValue({});
 
 // Mock auth client before importing Header
 const mockSignIn = mock(() => Promise.resolve());

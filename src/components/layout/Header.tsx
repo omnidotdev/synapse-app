@@ -1,4 +1,5 @@
 import { MenuRootProvider, useMenu } from "@ark-ui/react";
+import { safeReturnPath } from "@omnidotdev/providers/react";
 import {
   AvatarFallback,
   AvatarImage,
@@ -25,7 +26,11 @@ import {
   SheetTitle,
 } from "@omnidotdev/thornberry/sheet";
 import { useMutation } from "@tanstack/react-query";
-import { useLocation, useRouteContext } from "@tanstack/react-router";
+import {
+  useLocation,
+  useRouteContext,
+  useSearch,
+} from "@tanstack/react-router";
 import {
   BarChart3Icon,
   CreditCardIcon,
@@ -49,6 +54,7 @@ import app from "@/lib/config/app.config";
 const Header = () => {
   const { auth } = useRouteContext({ strict: false });
   const location = useLocation();
+  const search = useSearch({ strict: false }) as { redirect?: unknown };
 
   // Only treat user as authenticated if fully provisioned (has identityProviderId).
   // A session without identityProviderId is a zombie session (OAuth cookie exists
@@ -74,7 +80,8 @@ const Header = () => {
     mutationFn: async () =>
       await authClient.signIn.social({
         provider: "omni",
-        callbackURL: location.pathname,
+        // return to the page asked for, when the page carries one
+        callbackURL: safeReturnPath(search.redirect) ?? location.pathname,
         disableRedirect: false,
       }),
   });
