@@ -1,4 +1,5 @@
 import { useSessionRefresh } from "@omnidotdev/providers/react";
+import { jsonLdScript } from "@omnidotdev/providers/seo";
 import { AppUpdateNotice } from "@omnidotdev/thornberry/app-update";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
@@ -155,16 +156,13 @@ export const Route = createRootRouteWithContext<{
       },
     ],
     scripts: [
-      {
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "SoftwareApplication",
-          name: app.name,
-          url: app.url,
-          description: app.description,
-        }),
-      },
+      jsonLdScript({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: app.name,
+        url: app.url,
+        description: app.description,
+      }),
     ],
   }),
   loader: () => getThemeServerFn(),
