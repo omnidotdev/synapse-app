@@ -63,6 +63,7 @@ test.describe("Authentication", () => {
     page,
   }) => {
     await page.goto("/profile");
-    await expect(page).toHaveURL("/pricing?signin=true");
+    // keeps where the visitor was headed so sign-in can return them there
+    await expect(page).toHaveURL("/pricing?signin=true&redirect=%2Fprofile");
   });
 });

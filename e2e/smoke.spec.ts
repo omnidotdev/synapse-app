@@ -22,7 +22,7 @@ test.describe("Smoke Tests", () => {
 
     // Signed-out visitors heading to the dashboard are sent to sign in
     await page.goto("/dashboard");
-    await expect(page).toHaveURL("/pricing?signin=true");
+    await expect(page).toHaveURL("/pricing?signin=true&redirect=%2Fdashboard");
   });
 
   test("pricing: monthly tier display", async ({ page }) => {
