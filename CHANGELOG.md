@@ -1,5 +1,19 @@
 # @omnidotdev/synapse-app
 
+## 0.1.1
+
+### Patch Changes
+
+- [#116](https://github.com/omnidotdev/synapse-app/pull/116) [`560f0b4`](https://github.com/omnidotdev/synapse-app/commit/560f0b43aca9e57b07f1caa1900f250a12e03467) Thanks [@coopbri](https://github.com/coopbri)! - Signing out of Omni and back in somewhere else no longer leaves Synapse's dashboard empty. Synapse notices its sign-in ended and signs you back in on its own (with no prompt while your Omni sign-in is active), returning you to the same page. With several Synapse tabs open, one tab signs in and the others follow once it is done, so sign-in no longer fails when tabs race. If signing back in on its own does not work, the page offers a "Sign in again" button instead.
+
+- [#121](https://github.com/omnidotdev/synapse-app/pull/121) [`df0a100`](https://github.com/omnidotdev/synapse-app/commit/df0a100bb4eba9634762cc25366861c14070661c) Thanks [@coopbri](https://github.com/coopbri)! - The app now serves its own robots.txt and sitemap.xml, so search engines find its public pages at their current address. The structured data in each page's head is now escaped safely.
+
+- [#119](https://github.com/omnidotdev/synapse-app/pull/119) [`69551c1`](https://github.com/omnidotdev/synapse-app/commit/69551c177c424496d0a4ff193af31a99fc3029da) Thanks [@coopbri](https://github.com/coopbri)! - Opening a Synapse dashboard link while signed out now goes straight to sign-in and returns to that page afterwards, instead of landing on the dashboard home.
+
+- [#123](https://github.com/omnidotdev/synapse-app/pull/123) [`6d061d5`](https://github.com/omnidotdev/synapse-app/commit/6d061d595e02d3d20ac855c952f67b3594b7ab95) Thanks [@coopbri](https://github.com/coopbri)! - Stay signed in when you sign in to another Omni app.
+
+- [#122](https://github.com/omnidotdev/synapse-app/pull/122) [`548e3b3`](https://github.com/omnidotdev/synapse-app/commit/548e3b3de29f83e45dd542ccbaaa3fed3f49655a) Thanks [@coopbri](https://github.com/coopbri)! - Updates TanStack Start to fix a cross-site scripting issue.
+
 ## 0.1.0
 
 ### Minor Changes
