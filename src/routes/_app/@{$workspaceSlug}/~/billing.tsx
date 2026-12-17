@@ -15,6 +15,7 @@ import {
   formatFeatureValue,
   getTierFromEntitlements,
 } from "@/lib/util";
+import { isWorkspaceHandle } from "@/lib/workspace/handle";
 import { fetchSession } from "@/server/functions/auth";
 import { getEntitlements } from "@/server/functions/entitlements";
 import { getSubscription } from "@/server/functions/subscriptions";
@@ -33,7 +34,9 @@ export const Route = createFileRoute("/_app/@{$workspaceSlug}/~/billing")({
       };
     }
 
-    const org = organizations.find((o) => o.slug === params.workspaceSlug);
+    const org = organizations.find((o) =>
+      isWorkspaceHandle(o.slug, params.workspaceSlug),
+    );
     if (!org) {
       return {
         subscription: null,
@@ -68,7 +71,7 @@ function WorkspaceBillingPage() {
   const { subscription, entitlements, entityId } = Route.useLoaderData();
 
   const tier = getTierFromEntitlements(entitlements);
-  const org = workspaces.find((o) => o.slug === workspaceSlug);
+  const org = workspaces.find((o) => isWorkspaceHandle(o.slug, workspaceSlug));
 
   if (!org) return null;
 

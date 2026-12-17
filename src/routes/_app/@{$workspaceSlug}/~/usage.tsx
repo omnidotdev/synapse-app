@@ -22,6 +22,7 @@ import UsageChart from "@/components/dashboard/UsageChart";
 import UsageProgress from "@/components/dashboard/UsageProgress";
 import { useWorkspace } from "@/lib/context";
 import getAnalyticsRetentionDays from "@/lib/util/getAnalyticsRetentionDays";
+import { isWorkspaceHandle } from "@/lib/workspace/handle";
 import { fetchSession } from "@/server/functions/auth";
 import { getEntitlements } from "@/server/functions/entitlements";
 import { getUsageSummary } from "@/server/functions/usage";
@@ -59,8 +60,8 @@ const daysAgo = (n: number) => {
 export const Route = createFileRoute("/_app/@{$workspaceSlug}/~/usage")({
   loader: async ({ params }) => {
     const { session, organizations } = await fetchSession();
-    const workspace = organizations.find(
-      (org) => org.slug === params.workspaceSlug,
+    const workspace = organizations.find((org) =>
+      isWorkspaceHandle(org.slug, params.workspaceSlug),
     );
     if (!session?.user.identityProviderId || !workspace) {
       return { usage: null, entitlements: null };
@@ -131,7 +132,9 @@ function WorkspaceUsagePage() {
   const { usage: rawUsage, entitlements } = Route.useLoaderData();
   const usage = rawUsage ?? EMPTY_USAGE;
   const { workspaces } = useWorkspace();
-  const workspace = workspaces.find((w) => w.slug === workspaceSlug);
+  const workspace = workspaces.find((w) =>
+    isWorkspaceHandle(w.slug, workspaceSlug),
+  );
   const dateRanges = getDateRanges(entitlements);
   const defaultDays =
     dateRanges.find((r) => r.days === 30)?.days ?? dateRanges[0]?.days ?? 7;
