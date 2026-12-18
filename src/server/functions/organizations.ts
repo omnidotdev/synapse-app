@@ -8,8 +8,12 @@ import { authMiddleware } from "@/server/middleware";
 // funneled to the account hub (account.omni.dev), the single ecosystem surface
 // that owns them, so this app only exposes the read paths below.
 
+// a workspace handle is lowercase, so a lookup asks for the lowercase form
 const getOrganizationBySlugSchema = z.object({
-  slug: z.string().min(1),
+  slug: z
+    .string()
+    .min(1)
+    .transform((slug) => slug.toLowerCase()),
 });
 
 /**

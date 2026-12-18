@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { useWorkspace } from "@/lib/context";
+import { isWorkspaceHandle } from "@/lib/workspace/handle";
 
 export const Route = createFileRoute("/_app/@{$workspaceSlug}/")({
   component: WorkspaceDashboard,
@@ -15,7 +16,7 @@ function WorkspaceDashboard() {
   const { workspaceSlug } = Route.useParams();
   const { workspaces } = useWorkspace();
 
-  const org = workspaces.find((o) => o.slug === workspaceSlug);
+  const org = workspaces.find((o) => isWorkspaceHandle(o.slug, workspaceSlug));
 
   if (!org) return null;
 

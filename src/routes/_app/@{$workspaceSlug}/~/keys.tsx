@@ -29,6 +29,7 @@ import { toast } from "sonner";
 
 import { useWorkspace } from "@/lib/context";
 import getMaxApiKeys from "@/lib/util/getMaxApiKeys";
+import { isWorkspaceHandle } from "@/lib/workspace/handle";
 import { fetchSession } from "@/server/functions/auth";
 import { getEntitlements } from "@/server/functions/entitlements";
 import {
@@ -42,8 +43,8 @@ import type { ApiKey } from "@/server/functions/apiKeys";
 export const Route = createFileRoute("/_app/@{$workspaceSlug}/~/keys")({
   loader: async ({ params }) => {
     const { session, organizations } = await fetchSession();
-    const workspace = organizations.find(
-      (org) => org.slug === params.workspaceSlug,
+    const workspace = organizations.find((org) =>
+      isWorkspaceHandle(org.slug, params.workspaceSlug),
     );
     if (!session?.user.identityProviderId || !workspace) {
       return { entitlements: null };
@@ -238,7 +239,9 @@ function WorkspaceKeysPage() {
   const { entitlements } = Route.useLoaderData();
   const { workspaceSlug } = Route.useParams();
   const { workspaces } = useWorkspace();
-  const workspace = workspaces.find((w) => w.slug === workspaceSlug);
+  const workspace = workspaces.find((w) =>
+    isWorkspaceHandle(w.slug, workspaceSlug),
+  );
 
   const [showCreate, setShowCreate] = useState(false);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
