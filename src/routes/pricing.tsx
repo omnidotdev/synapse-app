@@ -51,6 +51,8 @@ const searchSchema = z.object({
   signin: z.boolean().optional(),
 });
 
+// Free has no Stripe price, so its card is a copy of the catalog tier
+// catalog-snapshot: synapse features (omni-api planConfigs.ts)
 const FREE_PRICE: Price = {
   id: "free-price",
   active: true,
@@ -72,15 +74,18 @@ const FREE_PRICE: Price = {
   metadata: {},
 };
 
+// Fallback for the Team card while billing has no Team price; a synced price
+// carries the catalog's own feature lines
+// catalog-snapshot: synapse features overageRates.requests (omni-api planConfigs.ts)
 const TEAM_FEATURES = [
   { name: "1M requests/mo, then $0.10 per 1K" },
+  { name: "Spending cap and usage alerts" },
   { name: "Pay-as-you-go managed credits (15% margin)" },
   { name: "Unlimited API keys" },
   { name: "Smart routing (cost, quality, latency)" },
   { name: "All modalities (STT, TTS, images, embeddings)" },
   { name: "1-year analytics retention" },
-  { name: "Team workspaces with roles" },
-  { name: "Priority support" },
+  { name: "Unlimited workspaces" },
 ];
 
 /**
@@ -177,7 +182,9 @@ const TeamTierCard = ({
           ...teamPrice,
           product: {
             ...teamPrice.product,
-            marketing_features: TEAM_FEATURES,
+            marketing_features: teamPrice.product.marketing_features.length
+              ? teamPrice.product.marketing_features
+              : TEAM_FEATURES,
           },
         }}
         orgSubscriptions={orgSubscriptions}

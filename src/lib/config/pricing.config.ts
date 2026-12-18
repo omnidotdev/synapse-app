@@ -6,6 +6,7 @@
  * Paid tiers are sold monthly only (yearlyPrice 0): overage is billed each
  * month on the cycle invoice.
  */
+// catalog-snapshot: synapse monthlyPrice yearlyPrice overageRates.requests (omni-api planConfigs.ts)
 const pricing = {
   free: {
     monthlyPrice: 0,
