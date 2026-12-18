@@ -60,7 +60,7 @@ const FREE_PRICE: Price = {
   product: {
     id: "free-product",
     name: "Free",
-    description: "Start for free with managed credits or your own keys.",
+    description: "BYOK AI gateway with basic routing",
     marketing_features: [
       { name: "10,000 requests per month" },
       { name: "3 API keys" },
@@ -74,13 +74,13 @@ const FREE_PRICE: Price = {
 
 const TEAM_FEATURES = [
   { name: "1M requests/mo, then $0.10 per 1K" },
+  { name: "Spending cap and usage alerts" },
   { name: "Pay-as-you-go managed credits (15% margin)" },
   { name: "Unlimited API keys" },
   { name: "Smart routing (cost, quality, latency)" },
   { name: "All modalities (STT, TTS, images, embeddings)" },
   { name: "1-year analytics retention" },
-  { name: "Team workspaces with roles" },
-  { name: "Priority support" },
+  { name: "Unlimited workspaces" },
 ];
 
 /**
@@ -194,7 +194,7 @@ const TeamTierCard = ({
           <CardTitle className="text-lg">Team</CardTitle>
 
           <CardDescription className="mt-2 mb-4 flex-1">
-            Collaborate with managed keys and RBAC
+            AI gateway for teams with collaboration
           </CardDescription>
 
           <p className="font-semibold text-lg">

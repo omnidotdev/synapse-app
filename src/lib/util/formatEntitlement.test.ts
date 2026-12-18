@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { formatFeatureKey, formatFeatureValue } from "./formatEntitlement";
+import {
+  formatFeatureKey,
+  formatFeatureValue,
+  isDisplayedEntitlement,
+} from "./formatEntitlement";
 
 describe("formatFeatureKey", () => {
   it("converts snake_case to title case", () => {
@@ -78,5 +82,23 @@ describe("formatFeatureValue", () => {
 
   it("strips JSONB quoting from a tier value", () => {
     expect(formatFeatureValue("tier", '"team"')).toBe("Team");
+  });
+});
+
+describe("isDisplayedEntitlement", () => {
+  it("hides features no plan sells and internal limits", () => {
+    for (const key of [
+      "team_rbac",
+      "requests_per_minute",
+      "sso_enabled",
+      "audit_logs",
+      "models_allowed",
+    ])
+      expect(isDisplayedEntitlement(key)).toBe(false);
+  });
+
+  it("shows sold limits and features", () => {
+    expect(isDisplayedEntitlement("max_requests_per_month")).toBe(true);
+    expect(isDisplayedEntitlement("smart_routing")).toBe(true);
   });
 });

@@ -15,6 +15,7 @@ import {
   formatFeatureKey,
   formatFeatureValue,
   getTierFromEntitlements,
+  isDisplayedEntitlement,
 } from "@/lib/util";
 import createMetaTags from "@/lib/util/createMetaTags";
 import getPersonalWorkspaceId from "@/lib/util/personalWorkspace";
@@ -114,20 +115,24 @@ function BillingPage() {
             </CardHeader>
             <CardContent>
               <ul className="flex flex-col gap-2 text-sm">
-                {entitlements.entitlements.map((entitlement: Entitlement) => (
-                  <li
-                    key={entitlement.featureKey}
-                    className="flex items-center justify-between"
-                  >
-                    <span>{formatFeatureKey(entitlement.featureKey)}</span>
-                    <span className="text-muted-foreground">
-                      {formatFeatureValue(
-                        entitlement.featureKey,
-                        entitlement.value,
-                      )}
-                    </span>
-                  </li>
-                ))}
+                {entitlements.entitlements
+                  .filter((entitlement: Entitlement) =>
+                    isDisplayedEntitlement(entitlement.featureKey),
+                  )
+                  .map((entitlement: Entitlement) => (
+                    <li
+                      key={entitlement.featureKey}
+                      className="flex items-center justify-between"
+                    >
+                      <span>{formatFeatureKey(entitlement.featureKey)}</span>
+                      <span className="text-muted-foreground">
+                        {formatFeatureValue(
+                          entitlement.featureKey,
+                          entitlement.value,
+                        )}
+                      </span>
+                    </li>
+                  ))}
               </ul>
             </CardContent>
           </CardRoot>
