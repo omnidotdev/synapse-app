@@ -1,5 +1,15 @@
 # @omnidotdev/synapse-app
 
+## 0.1.2
+
+### Patch Changes
+
+- [#124](https://github.com/omnidotdev/synapse-app/pull/124) [`c8e707a`](https://github.com/omnidotdev/synapse-app/commit/c8e707a145e8ee90a9e43aece92eb2be8d75e16e) Thanks [@coopbri](https://github.com/coopbri)! - A workspace address typed with capital letters, like /@Acme, now opens the workspace at its lowercase address.
+
+- [#127](https://github.com/omnidotdev/synapse-app/pull/127) [`126bd0e`](https://github.com/omnidotdev/synapse-app/commit/126bd0e94402cc849f6f62cfc76586d1570b3aa1) Thanks [@coopbri](https://github.com/coopbri)! - The pricing page now lists the Team plan exactly as sold, and the billing page no longer shows features no plan includes.
+
+- [#126](https://github.com/omnidotdev/synapse-app/pull/126) [`ebaa697`](https://github.com/omnidotdev/synapse-app/commit/ebaa69765e2dae4ee599cb6ef3b47f13b29e908c) Thanks [@coopbri](https://github.com/coopbri)! - The Team plan on the pricing page now lists the features Team actually includes, such as spending caps and unlimited workspaces.
+
 ## 0.1.1
 
 ### Patch Changes
