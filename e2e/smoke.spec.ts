@@ -117,6 +117,12 @@ test.describe("Smoke Tests", () => {
   test("dark mode persists across pages", async ({ page }) => {
     await page.goto("/");
 
+    // Wait for the theme toggle to hydrate before reading its state, so a
+    // slow first render is not mistaken for dark mode already being on
+    await expect(
+      page.getByRole("button", { name: /switch to (dark|light) mode/i }).first(),
+    ).toBeVisible();
+
     // Toggle dark mode via desktop button
     const themeButton = page.getByRole("button", {
       name: /switch to dark mode/i,

@@ -53,6 +53,23 @@ const formatFeatureValue = (
   return value;
 };
 
+/**
+ * Entitlement keys left off the billing page: internal limits, and features no
+ * plan sells (team roles, single sign-on, audit logs, a model whitelist)
+ */
+const HIDDEN_KEYS = new Set([
+  "team_rbac",
+  "requests_per_minute",
+  "sso_enabled",
+  "audit_logs",
+  "models_allowed",
+]);
+
+/**
+ * Whether an entitlement belongs on the billing page's feature list
+ */
+const isDisplayedEntitlement = (key: string) => !HIDDEN_KEYS.has(key);
+
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export { formatFeatureKey, formatFeatureValue };
+export { formatFeatureKey, formatFeatureValue, isDisplayedEntitlement };
