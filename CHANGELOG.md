@@ -1,5 +1,23 @@
 # @omnidotdev/synapse-app
 
+## 0.1.2
+
+### Patch Changes
+
+- [#128](https://github.com/omnidotdev/synapse-app/pull/128) [`0be6c4d`](https://github.com/omnidotdev/synapse-app/commit/0be6c4d49e2c12062ad8481357618bafb9d8a7df) Thanks [@coopbri](https://github.com/coopbri)! - Self-hosted installs no longer trust a client-sent `cf-connecting-ip` header for sign-in rate limits and session IPs. Set `TRUSTED_PROXY_HEADERS=cf-connecting-ip` when the app runs behind Cloudflare.
+
+- [#94](https://github.com/omnidotdev/synapse-app/pull/94) [`3781932`](https://github.com/omnidotdev/synapse-app/commit/3781932b9c6b445ec47ac5db218919378036ee98) Thanks [@coopbri](https://github.com/coopbri)! - Press `?` anywhere, or pick "Keyboard shortcuts" in the command palette, to see every keyboard shortcut. Press `b` to show or hide the dashboard and workspace sidebars.
+
+- [#124](https://github.com/omnidotdev/synapse-app/pull/124) [`c8e707a`](https://github.com/omnidotdev/synapse-app/commit/c8e707a145e8ee90a9e43aece92eb2be8d75e16e) Thanks [@coopbri](https://github.com/coopbri)! - A workspace address typed with capital letters, like /@Acme, now opens the workspace at its lowercase address.
+
+- [#127](https://github.com/omnidotdev/synapse-app/pull/127) [`126bd0e`](https://github.com/omnidotdev/synapse-app/commit/126bd0e94402cc849f6f62cfc76586d1570b3aa1) Thanks [@coopbri](https://github.com/coopbri)! - The pricing page now lists the Team plan exactly as sold, and the billing page no longer shows features no plan includes.
+
+- [#94](https://github.com/omnidotdev/synapse-app/pull/94) [`3781932`](https://github.com/omnidotdev/synapse-app/commit/3781932b9c6b445ec47ac5db218919378036ee98) Thanks [@coopbri](https://github.com/coopbri)! - Scrollbars are thin and muted, with the same look as every other Omni app, in light and dark.
+
+- [#131](https://github.com/omnidotdev/synapse-app/pull/131) [`159eede`](https://github.com/omnidotdev/synapse-app/commit/159eedeb52e2c0f109da8c2f2934c43ab626a460) Thanks [@coopbri](https://github.com/coopbri)! - Fixed a page load error that made every page rebuild itself in the browser after loading.
+
+- [#126](https://github.com/omnidotdev/synapse-app/pull/126) [`ebaa697`](https://github.com/omnidotdev/synapse-app/commit/ebaa69765e2dae4ee599cb6ef3b47f13b29e908c) Thanks [@coopbri](https://github.com/coopbri)! - The Team plan on the pricing page now lists the features Team actually includes, such as spending caps and unlimited workspaces.
+
 ## 0.1.1
 
 ### Patch Changes
