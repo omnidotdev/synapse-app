@@ -106,7 +106,8 @@
     "zod": "^4.6.5"
   },
   "overrides": {
-    "@tanstack/query-core": "^5.101.2"
+    "@tanstack/query-core": "^5.101.2",
+    "@tanstack/router-core": "1.171.35"
   },
   "trustedDependencies": [
     "@omnidotdev/providers",
