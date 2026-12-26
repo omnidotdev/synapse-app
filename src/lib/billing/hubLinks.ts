@@ -1,4 +1,8 @@
-import { hubManageUrl, hubPlanUrl } from "@omnidotdev/providers/react";
+import {
+  hubCreditsUrl,
+  hubManageUrl,
+  hubPlanUrl,
+} from "@omnidotdev/providers/react";
 
 import type { HubPlanInterval } from "@omnidotdev/providers/react";
 
@@ -58,11 +62,14 @@ export const upgradePlanUrl = (
     plan,
     interval,
     workspaceSlug,
+    returnPath,
     loginHint,
   }: {
     plan: string;
     interval: HubPlanInterval;
     workspaceSlug?: string;
+    /** Page to return to, the workspace's billing page (or pricing) by default */
+    returnPath?: string;
     /** The signed-in account's subject */
     loginHint?: string | null;
   },
@@ -74,8 +81,32 @@ export const upgradePlanUrl = (
     workspace: workspaceSlug,
     returnUrl: returnUrl(
       baseUrl,
-      workspaceSlug ? workspaceBillingPath(workspaceSlug) : "/pricing",
+      returnPath ??
+        (workspaceSlug ? workspaceBillingPath(workspaceSlug) : "/pricing"),
     ),
+    loginHint,
+  });
+
+/**
+ * Buy Omni credits for a workspace on the account hub, where the balance and
+ * the credit packs are. Keys that use Synapse credits draw from this balance
+ * @param accountBaseUrl - Account hub base URL
+ */
+export const buyCreditsUrl = (
+  accountBaseUrl: string | undefined,
+  {
+    workspaceSlug,
+    loginHint,
+  }: {
+    /** Workspace whose balance the credits fund */
+    workspaceSlug?: string;
+    /** The signed-in account's subject */
+    loginHint?: string | null;
+  } = {},
+): string =>
+  hubCreditsUrl(accountBaseUrl, {
+    product: PRODUCT,
+    workspace: workspaceSlug,
     loginHint,
   });
 

@@ -1,11 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { keyCreationErrorMessage, keyModeSchema } from "@/lib/billing/keyMode";
 import { authMiddleware } from "@/server/middleware";
 import { graphql } from "./graphql";
 
-/** How an API key was provisioned */
-type ApiKeyMode = "byok" | "managed";
+import type { KeyMode } from "@/lib/billing/keyMode";
+
+/** How an API key pays for its requests */
+type ApiKeyMode = KeyMode;
 
 interface LinkedProvider {
   id: string;
@@ -84,11 +87,12 @@ export const listApiKeys = createServerFn({ method: "POST" })
 
 const createKeySchema = z.object({
   name: z.string().min(1).max(100),
+  mode: keyModeSchema,
 });
 
 /**
  * Create a new API key in the current user's personal workspace, which it
- * then bills
+ * then bills. The API decides whether the workspace's plan allows the mode
  */
 export const createApiKey = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -110,8 +114,10 @@ export const createApiKey = createServerFn({ method: "POST" })
           keyHint
         }
       }`,
-      { input: { name: data.name, mode: "byok", organizationId } },
-    );
+      { input: { name: data.name, mode: data.mode, organizationId } },
+    ).catch((error) => {
+      throw new Error(keyCreationErrorMessage(error, data.mode));
+    });
 
     return result.generateApiKey;
   });
@@ -186,3 +192,4 @@ export const revokeApiKey = createServerFn({ method: "POST" })
   });
 
 export type { ApiKey, ApiKeyMode, CreateApiKeyResult, LinkedProvider };
+export { createKeySchema };

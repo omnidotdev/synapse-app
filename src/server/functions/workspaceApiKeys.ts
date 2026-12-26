@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { keyCreationErrorMessage, keyModeSchema } from "@/lib/billing/keyMode";
 import { authMiddleware } from "@/server/middleware";
 import { graphql } from "./graphql";
 
@@ -43,17 +44,19 @@ export const listWorkspaceApiKeys = createServerFn({ method: "POST" })
     return result.observer?.apiKeys ?? [];
   });
 
-const createKeySchema = z.object({
+const createWorkspaceKeySchema = z.object({
   name: z.string().min(1).max(100),
   workspaceId: z.string().uuid(),
+  mode: keyModeSchema,
 });
 
 /**
- * Create a new API key in a workspace, which it then bills
+ * Create a new API key in a workspace, which it then bills. The API decides
+ * whether the workspace's plan allows the mode
  */
 export const createWorkspaceApiKey = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .inputValidator((data) => createKeySchema.parse(data))
+  .inputValidator((data) => createWorkspaceKeySchema.parse(data))
   .handler(async ({ data, context }): Promise<CreateApiKeyResult> => {
     const { accessToken } = context.session;
 
@@ -69,11 +72,13 @@ export const createWorkspaceApiKey = createServerFn({ method: "POST" })
       {
         input: {
           name: data.name,
-          mode: "byok",
+          mode: data.mode,
           organizationId: data.workspaceId,
         },
       },
-    );
+    ).catch((error) => {
+      throw new Error(keyCreationErrorMessage(error, data.mode));
+    });
 
     return result.generateApiKey;
   });
@@ -101,3 +106,5 @@ export const revokeWorkspaceApiKey = createServerFn({ method: "POST" })
 
     return result.revokeApiKey;
   });
+
+export { createWorkspaceKeySchema };

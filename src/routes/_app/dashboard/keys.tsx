@@ -17,7 +17,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   ClipboardCopyIcon,
-  InfoIcon,
   KeyIcon,
   Loader2Icon,
   PlusIcon,
@@ -27,7 +26,11 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+import KeyModeBadge from "@/components/dashboard/KeyModeBadge";
+import KeyModeField from "@/components/dashboard/KeyModeField";
 import { RouteErrorFallback } from "@/components/layout";
+import { tierIncludesCredits } from "@/lib/billing/keyMode";
+import { getTierFromEntitlements } from "@/lib/util";
 import createMetaTags from "@/lib/util/createMetaTags";
 import getMaxApiKeys from "@/lib/util/getMaxApiKeys";
 import getPersonalWorkspaceId from "@/lib/util/personalWorkspace";
@@ -42,6 +45,7 @@ import { fetchSession } from "@/server/functions/auth";
 import { getEntitlements } from "@/server/functions/entitlements";
 import { listProviderKeys } from "@/server/functions/providerKeys";
 
+import type { KeyMode } from "@/lib/billing/keyMode";
 import type { ApiKey } from "@/server/functions/apiKeys";
 
 export const Route = createFileRoute("/_app/dashboard/keys")({
@@ -53,13 +57,17 @@ export const Route = createFileRoute("/_app/dashboard/keys")({
     const { session, organizations } = await fetchSession();
     const personalWorkspaceId = getPersonalWorkspaceId(organizations);
     if (!session?.user.identityProviderId || !personalWorkspaceId) {
-      return { entitlements: null };
+      return { entitlements: null, workspaceSlug: undefined };
     }
-    // The key limit is the personal workspace's, which these keys belong to
+    // The key limit and plan are the personal workspace's, which these keys
+    // belong to and whose credits a credit-billed key draws from
     const entitlements = await getEntitlements({
       data: { entityType: "organization", entityId: personalWorkspaceId },
     }).catch(() => null);
-    return { entitlements };
+    const workspaceSlug = organizations.find(
+      (org) => org.id === personalWorkspaceId,
+    )?.slug;
+    return { entitlements, workspaceSlug };
   },
   component: KeysPage,
 });
@@ -81,7 +89,9 @@ const formatDate = (date: string | null) => {
  */
 function providerLabel(key: ApiKey): string {
   const linked = key.linkedProviders ?? [];
-  if (linked.length === 0) return "Synapse credits";
+  if (linked.length === 0) {
+    return key.mode === "managed" ? "All providers" : "Your saved keys";
+  }
   if (linked.length === 1) {
     const name =
       linked[0].provider.charAt(0).toUpperCase() + linked[0].provider.slice(1);
@@ -93,14 +103,23 @@ function providerLabel(key: ApiKey): string {
 /**
  * Create API key modal
  */
-function CreateKeyForm({ onClose }: { onClose: () => void }) {
+function CreateKeyForm({
+  creditsIncluded,
+  workspaceSlug,
+  onClose,
+}: {
+  creditsIncluded: boolean;
+  workspaceSlug?: string;
+  onClose: () => void;
+}) {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
+  const [mode, setMode] = useState<KeyMode>("byok");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const { mutateAsync: create, isPending } = useMutation({
-    mutationFn: async () => await createApiKey({ data: { name } }),
+  const { mutate: create, isPending } = useMutation({
+    mutationFn: async () => await createApiKey({ data: { name, mode } }),
     onSuccess: (result) => {
       setCreatedKey(result.rawKey);
       queryClient.invalidateQueries({ queryKey: ["apiKeys"] });
@@ -146,8 +165,10 @@ function CreateKeyForm({ onClose }: { onClose: () => void }) {
             </Button>
           </div>
           <p className="text-muted-foreground text-xs">
-            Requests use Synapse credits. Connect your own provider keys anytime
-            in{" "}
+            {mode === "managed"
+              ? "Requests draw from your workspace's Synapse credits and stop when they run out. "
+              : "Requests use the provider keys saved in Synapse. "}
+            Manage your provider keys anytime in{" "}
             <Link to="/dashboard/settings" className="text-primary underline">
               Settings
             </Link>
@@ -180,6 +201,13 @@ function CreateKeyForm({ onClose }: { onClose: () => void }) {
             className="rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus:border-primary"
           />
         </div>
+        <KeyModeField
+          value={mode}
+          onChange={setMode}
+          creditsIncluded={creditsIncluded}
+          workspaceSlug={workspaceSlug}
+          returnPath="/dashboard/keys"
+        />
         <div className="flex gap-2">
           <Button
             variant="solid"
@@ -277,7 +305,11 @@ function KeyDetail({
     mutationFn: (providerKeyId: string) =>
       unlinkProviderKey({ data: { apiKeyId: apiKey.id, providerKeyId } }),
     onSuccess: () => {
-      toast("Provider key unlinked. Requests will use Synapse credits");
+      toast(
+        apiKey.mode === "managed"
+          ? "Provider key unlinked. Requests will use Synapse credits"
+          : "Provider key unlinked. Requests will use your saved provider keys",
+      );
       queryClient.invalidateQueries({ queryKey: ["apiKeys"] });
     },
     onError: (e) => toast.error(e.message),
@@ -304,7 +336,9 @@ function KeyDetail({
           <p className="mb-2 font-medium text-sm">Provider keys</p>
           {apiKey.linkedProviders.length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              Using Synapse credits for all providers
+              {apiKey.mode === "managed"
+                ? "Using Synapse credits for all providers"
+                : "Using the provider keys saved in Synapse"}
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
@@ -378,7 +412,7 @@ function KeyDetail({
  * API keys management page
  */
 function KeysPage() {
-  const { entitlements } = Route.useLoaderData();
+  const { entitlements, workspaceSlug } = Route.useLoaderData();
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [revoking, setRevoking] = useState<ApiKey | null>(null);
@@ -397,9 +431,12 @@ function KeysPage() {
     : null;
 
   const maxKeys = getMaxApiKeys(entitlements);
-  // Managed keys (auto-provisioned by other Omni apps) don't count against quota
-  const userKeyCount = keys.filter((k) => k.mode !== "managed").length;
-  const atLimit = maxKeys !== null && userKeyCount >= maxKeys;
+  // Every key in the workspace counts toward its limit, whatever its mode
+  const keyCount = keys.length;
+  const atLimit = maxKeys !== null && keyCount >= maxKeys;
+  const creditsIncluded = tierIncludesCredits(
+    getTierFromEntitlements(entitlements),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -416,7 +453,7 @@ function KeysPage() {
           <div className="flex items-center gap-3">
             {maxKeys !== null && (
               <span className="text-muted-foreground text-sm">
-                {userKeyCount}/{maxKeys} keys
+                {keyCount}/{maxKeys} keys
               </span>
             )}
             {atLimit ? (
@@ -435,6 +472,8 @@ function KeysPage() {
 
       {showCreate && (
         <CreateKeyForm
+          creditsIncluded={creditsIncluded}
+          workspaceSlug={workspaceSlug}
           onClose={() => {
             setShowCreate(false);
             queryClient.invalidateQueries({ queryKey: ["apiKeys"] });
@@ -466,9 +505,8 @@ function KeysPage() {
             <div className="text-center">
               <p className="font-medium">No API keys</p>
               <p className="text-muted-foreground text-sm">
-                Create a key to start using Synapse. Requests use Synapse
-                credits by default, or connect your own provider keys in
-                Settings.
+                Create a key to start using Synapse. Keys use the provider keys
+                saved in Settings, or Synapse credits with Pro or Team.
               </p>
             </div>
           </CardContent>
@@ -506,14 +544,7 @@ function KeysPage() {
                   <TableCell className="px-4 py-3 font-medium">
                     <span className="flex items-center gap-2">
                       {key.name}
-                      {key.mode === "managed" && (
-                        <span
-                          title="Auto-provisioned by Beacon. Revoking this key will temporarily disable Beacon access until your next request re-provisions it"
-                          className="cursor-help"
-                        >
-                          <InfoIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                        </span>
-                      )}
+                      <KeyModeBadge mode={key.mode} />
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-3">
