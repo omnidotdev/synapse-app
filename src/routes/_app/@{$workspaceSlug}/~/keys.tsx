@@ -17,7 +17,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   ClipboardCopyIcon,
-  InfoIcon,
   KeyIcon,
   Loader2Icon,
   PlusIcon,
@@ -27,7 +26,11 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+import KeyModeBadge from "@/components/dashboard/KeyModeBadge";
+import KeyModeField from "@/components/dashboard/KeyModeField";
+import { tierIncludesCredits } from "@/lib/billing/keyMode";
 import { useWorkspace } from "@/lib/context";
+import { getTierFromEntitlements } from "@/lib/util";
 import getMaxApiKeys from "@/lib/util/getMaxApiKeys";
 import { isWorkspaceHandle } from "@/lib/workspace/handle";
 import { fetchSession } from "@/server/functions/auth";
@@ -38,6 +41,7 @@ import {
   revokeWorkspaceApiKey,
 } from "@/server/functions/workspaceApiKeys";
 
+import type { KeyMode } from "@/lib/billing/keyMode";
 import type { ApiKey } from "@/server/functions/apiKeys";
 
 export const Route = createFileRoute("/_app/@{$workspaceSlug}/~/keys")({
@@ -49,7 +53,8 @@ export const Route = createFileRoute("/_app/@{$workspaceSlug}/~/keys")({
     if (!session?.user.identityProviderId || !workspace) {
       return { entitlements: null };
     }
-    // The key limit is the workspace's, which these keys belong to
+    // The key limit and plan are the workspace's, which these keys belong to
+    // and whose credits a credit-billed key draws from
     const entitlements = await getEntitlements({
       data: { entityType: "organization", entityId: workspace.id },
     }).catch(() => null);
@@ -75,19 +80,24 @@ const formatDate = (date: string | null) => {
  */
 function CreateKeyForm({
   workspaceId,
+  workspaceSlug,
+  creditsIncluded,
   onClose,
 }: {
   workspaceId: string;
+  workspaceSlug: string;
+  creditsIncluded: boolean;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
+  const [mode, setMode] = useState<KeyMode>("byok");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const { mutateAsync: create, isPending } = useMutation({
+  const { mutate: create, isPending } = useMutation({
     mutationFn: async () =>
-      await createWorkspaceApiKey({ data: { name, workspaceId } }),
+      await createWorkspaceApiKey({ data: { name, workspaceId, mode } }),
     onSuccess: (result) => {
       setCreatedKey(result.rawKey);
       queryClient.invalidateQueries({
@@ -161,6 +171,13 @@ function CreateKeyForm({
             className="rounded-md border bg-transparent px-3 py-2 text-sm outline-none focus:border-primary"
           />
         </div>
+        <KeyModeField
+          value={mode}
+          onChange={setMode}
+          creditsIncluded={creditsIncluded}
+          workspaceSlug={workspaceSlug}
+          returnPath={`/@${workspaceSlug}/~/keys`}
+        />
         <div className="flex gap-2">
           <Button
             variant="solid"
@@ -255,9 +272,12 @@ function WorkspaceKeysPage() {
   });
 
   const maxKeys = getMaxApiKeys(entitlements);
-  // Managed keys (auto-provisioned by other Omni apps) don't count against quota
-  const userKeyCount = keys.filter((k) => k.mode !== "managed").length;
-  const atLimit = maxKeys !== null && userKeyCount >= maxKeys;
+  // Every key in the workspace counts toward its limit, whatever its mode
+  const keyCount = keys.length;
+  const atLimit = maxKeys !== null && keyCount >= maxKeys;
+  const creditsIncluded = tierIncludesCredits(
+    getTierFromEntitlements(entitlements),
+  );
 
   if (!workspace) return null;
 
@@ -276,7 +296,7 @@ function WorkspaceKeysPage() {
           <div className="flex items-center gap-3">
             {maxKeys !== null && (
               <span className="text-muted-foreground text-sm">
-                {userKeyCount}/{maxKeys} keys
+                {keyCount}/{maxKeys} keys
               </span>
             )}
             {atLimit ? (
@@ -296,6 +316,8 @@ function WorkspaceKeysPage() {
       {showCreate && (
         <CreateKeyForm
           workspaceId={workspace.id}
+          workspaceSlug={workspace.slug}
+          creditsIncluded={creditsIncluded}
           onClose={() => setShowCreate(false)}
         />
       )}
@@ -348,14 +370,7 @@ function WorkspaceKeysPage() {
                   <TableCell className="px-4 py-3 font-medium">
                     <span className="flex items-center gap-2">
                       {key.name}
-                      {key.mode === "managed" && (
-                        <span
-                          title="Auto-provisioned by Beacon. Revoking this key will temporarily disable Beacon access until your next request re-provisions it"
-                          className="cursor-help"
-                        >
-                          <InfoIcon className="h-3.5 w-3.5 text-muted-foreground" />
-                        </span>
-                      )}
+                      <KeyModeBadge mode={key.mode} />
                     </span>
                   </TableCell>
                   <TableCell className="px-4 py-3">

@@ -4,6 +4,20 @@ const INTERNAL_URL = SYNAPSE_API_URL ? `${SYNAPSE_API_URL}/graphql` : undefined;
 const PUBLIC_URL = `${API_BASE_URL}/graphql`;
 
 /**
+ * A failed synapse-api request. `code` is the first GraphQL error's
+ * `extensions.code` (e.g. "FORBIDDEN"), absent for an HTTP failure
+ */
+export class GraphqlRequestError extends Error {
+  readonly code: string | undefined;
+
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = "GraphqlRequestError";
+    this.code = code;
+  }
+}
+
+/**
  * Execute a GraphQL query against synapse-api.
  * Tries the internal service URL first for lower latency, falls back to the
  * public URL if the internal network is unreachable.
@@ -33,13 +47,15 @@ export const graphql = async <T>(
   }
 
   if (!res.ok) {
-    throw new Error(`GraphQL request failed: ${res.status}`);
+    throw new GraphqlRequestError(`GraphQL request failed: ${res.status}`);
   }
 
   const json = await res.json();
 
   if (json.errors?.length) {
-    throw new Error(json.errors[0].message);
+    const [error] = json.errors;
+
+    throw new GraphqlRequestError(error.message, error.extensions?.code);
   }
 
   return json.data;
