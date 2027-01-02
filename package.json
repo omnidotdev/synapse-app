@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",
-    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/changelog-github": "^2.0.0",
     "@changesets/cli": "^3.0.3",
     "@faker-js/faker": "^10.6.0",
     "@graphql-codegen/add": "^6.0.1",
